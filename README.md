@@ -4,7 +4,7 @@ QT+OPENCV+FFMPEG+OPENGL 处理UVC/串口/本地图像，执行滤波、人脸识
 依赖opencv-4.10.0, ffmpeg-n6.1, Qt6 OpenGL Widgets module
 ## 核心功能
 
-### 多源输入支持
+### 多源输入支持 -
 - 📷 摄像头实时采集（UVC协议）
 - 🗂 本地图像/视频加载（JPEG/PNG/MP4/AVI）
 - 📡 串口图像流解析（自定义协议）
@@ -27,6 +27,7 @@ QT+OPENCV+FFMPEG+OPENGL 处理UVC/串口/本地图像，执行滤波、人脸识
 - 📝 终端字符界面输出
 
 ## 技术亮点
+
 - 播放器多线程处理(视频解包解码线程分离)
 - OPENCV图像处理，算法可串联
 - OPENGL硬件渲染
