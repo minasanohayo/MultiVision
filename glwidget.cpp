@@ -212,8 +212,10 @@ void GLWidget::paintMat(cv::Mat* mat) // 原来是AVFrame* frame
         cv::Mat yuvMat;
 
 
-        if(clonedMat.cols%2!=0 || clonedMat.rows%2!=0 )
-            return;
+        if(clonedMat.cols%2!=0 || clonedMat.rows%2!=0 ) {
+            qDebug()<<"尺寸非偶数";
+            // return;
+        }
 
         cv::cvtColor(clonedMat, yuvMat, cv::COLOR_BGR2YUV_I420); // 转换为 YUV 420
 
@@ -229,7 +231,7 @@ void GLWidget::paintMat(cv::Mat* mat) // 原来是AVFrame* frame
         imageHeight = mat->size().height;
         update();
     } else {
-        // qDebug() << "mat->type() != CV_8UC3 ->>>" << mat->type();
+        qDebug() << "mat->type() != CV_8UC3 ->>>" << mat->type();
     }
 }
 

@@ -52,7 +52,10 @@ protected:
     {
         QPainter painter(this);
         if (!m_pixmap.isNull()) {
-            painter.drawPixmap(0, 0, m_pixmap.scaled(size().width(), size().height(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+            const QSize targetSize = m_pixmap.size().scaled(size(), Qt::KeepAspectRatio);
+            const int x = (width() - targetSize.width()) / 2;
+            const int y = (height() - targetSize.height()) / 2;
+            painter.drawPixmap(x, y, m_pixmap.scaled(targetSize, Qt::KeepAspectRatio, Qt::SmoothTransformation));
         }
     }
 

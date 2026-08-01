@@ -268,8 +268,9 @@ void USB_Receiver::processes(cv::Mat& mat)
     int _DIMS = mat.dims; // 2
     auto _TYPE = mat.type(); // 16
 
-    cv::Mat yuvMat;
-    cv::cvtColor(mat, yuvMat, cv::COLOR_BGR2YUV_I420); // 不关闭优化的话会出错
+    // 这个要来干啥的忘了。不过尺寸是奇数的话 to 420 会出错
+    // cv::Mat yuvMat;
+    // cv::cvtColor(mat, yuvMat, cv::COLOR_BGR2YUV_I420); // 不关闭优化的话会出错
 
     // ----begin with mat----
 
@@ -904,7 +905,7 @@ void USB_Receiver::on_sudokuButton_clicked()
 {
     // 如果sudokuWidget存在，则更新图像
     if (m_sudokuWidget != nullptr) {
-
+        qDebug() << "如果sudokuWidget存在，则更新图像";
         m_sudokuWidget->updateSrc(mat_processBegin);
         m_sudokuWidget->updateEdge(mat_processEnd);
     }

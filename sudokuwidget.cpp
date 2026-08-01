@@ -164,3 +164,8 @@ void SudokuWidget::on_pushButton_3_clicked()
 
     ui->widget_3->updatePix(matToPixmap(dst));
 }
+
+void SudokuWidget::on_pushButton_clicked()
+{
+
+}
