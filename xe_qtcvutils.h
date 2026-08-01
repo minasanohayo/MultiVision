@@ -1,7 +1,7 @@
 #ifndef XE_QTCVUTILS_H
 #define XE_QTCVUTILS_H
 
-#include "freetype.hpp"
+// #include "freetype.hpp"
 #include <QByteArray>
 #include <QImage>
 #include <opencv.hpp>
@@ -41,7 +41,7 @@ UtilsStatus hist(cv::Mat& src, int Thresh1 = -1, int Thresh2 = -1);
 UtilsStatus hist_Threshold(cv::Mat& Hist, int Thresh1, int Thresh2);
 
 // 初始化字符映射
-extern cv::Ptr<cv::freetype::FreeType2> ft2;
+// extern cv::Ptr<cv::freetype::FreeType2> ft2;
 extern std::string font_path;
 extern std::vector<char> ASCII_LUT;
 UtilsStatus initASCIITable();
@@ -50,6 +50,8 @@ char asciiTable(int c);
 UtilsStatus asciiMat(cv::Mat& src, cv::Mat& dst, int fontWidth, int fontheigh, int thickness = -1, cv::LineTypes = cv::LINE_4);
 std::vector<std::vector<char>> generateAsciiCharTable(const cv::Mat& input, int font_width, int font_height);
 QString generateAsciiQString(const cv::Mat& src, int font_width, int font_height);
+
+#ifdef FREETYPE
 void drawTextWithAsciiTable(cv::Ptr<cv::freetype::FreeType2> ft2,
     const std::vector<std::vector<char>>& Text,
     cv::Mat& img,
@@ -67,6 +69,8 @@ void drawTextWithAsciiTable(cv::Ptr<cv::freetype::FreeType2> ft2,
     int font_high,
     const cv::Scalar& color = cv::Scalar(255),
     int thickness = 1, int line_type = cv::LINE_4);
+#endif
+
 QString vectorToQString(const std::vector<std::vector<QChar>>& data);
 UtilsStatus histogramStretching(cv::Mat& src, cv::Mat& dst, int threshold1, int threshold2);
 

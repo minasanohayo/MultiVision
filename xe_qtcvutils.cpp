@@ -2,7 +2,9 @@
 #include <QDebug>
 #include <QElapsedTimer>
 #include <QString>
+#ifdef FREETYPE
 #include <freetype.hpp>
+#endif
 #include <immintrin.h>
 
 using namespace cv;
@@ -13,7 +15,9 @@ using namespace cv;
 namespace Xe_QtCVUtils {
 std::vector<char> ASCII_LUT;
 QString asc_table_qstring = " .:-=+*#%@"; //.:-=+*OX#%@&M
+#ifdef FREETYPE
 cv::Ptr<cv::freetype::FreeType2> ft2;
+#endif
 std::string font_path = "D:/JetBrainsMono-Regular.ttf";
 static std::vector<int> IMAGEASCII_LUT(255);
 
@@ -248,11 +252,13 @@ UtilsStatus initASCIITable()
         index = round(((255 - i) / 255.0) * (ASCII_LUT.size() - 1));
         IMAGEASCII_LUT[i] = ASCII_LUT[index];
     }
-
+#ifdef FREETYPE
     if (ft2.empty()) {
         ft2 = cv::freetype::createFreeType2();
         ft2->loadFontData(font_path, 0);
     }
+#endif
+
     return Success;
 }
 UtilsStatus asciiMat(cv::Mat& src, cv::Mat& dst, int fontWidth, int fontheigh, int thickness, cv::LineTypes)
@@ -266,8 +272,9 @@ UtilsStatus asciiMat(cv::Mat& src, cv::Mat& dst, int fontWidth, int fontheigh, i
 
     std::vector<std::vector<char>> AscTable = std::move(ret);
 
+#ifdef FREETYPE
     drawTextWithAsciiTable(ft2, AscTable, dst, cv::Point(0, 0), fontWidth, fontheigh);
-
+#endif
     return Success;
 }
 
@@ -410,6 +417,8 @@ QString vectorToQString(const std::vector<std::vector<QChar>>& data)
 
     return result;
 }
+
+#ifdef FREETYPE
 /*
  * ft2->putText 非常慢，当绘制2000*1000 with 16*10字体的时候，即200*60+个字符
  * 需要800毫秒
@@ -447,6 +456,8 @@ void drawTextWithAsciiTable(cv::Ptr<cv::freetype::FreeType2> ft2, const std::vec
         pos.y += font_high;
     }
 }
+#endif
+
 /*此函数用于canny分割之后
  * 而对于canny分割：
  * * @param image 8-bit input image.
@@ -572,5 +583,6 @@ void myFilter2D(const cv::Mat& src, cv::Mat& dst, const cv::Mat& kernel,
         }
     }
 }
+// cv::connectedComponents()
 
 }

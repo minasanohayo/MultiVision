@@ -5,7 +5,16 @@ DEFINES += __STDC_CONSTANT_MACROS
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
-QMAKE_CXXFLAGS_WARN_ON += -Wno-unused-parameter
+win32-msvc* {
+    QMAKE_CXXFLAGS += /wd4100
+    QMAKE_PROJECT_DEPTH = 0
+} else {
+    QMAKE_CXXFLAGS += -Wno-unused-parameter
+}
+
+
+CONFIG += force_debug_info
+
 
 # QMAKE_CXXFLAGS_DEBUG += -gstabs+
 
@@ -16,26 +25,61 @@ CONFIG += c++17
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 
-# hpp files
-INCLUDEPATH += D:\openCV\build-opencv-4.10.0-Desktop_Qt_6_5_3_MinGW_64_bit-Debug\install\include
-INCLUDEPATH += D:\openCV\build-opencv-4.10.0-Desktop_Qt_6_5_3_MinGW_64_bit-Debug\install\include\opencv2
+win32-msvc* {
+    # hpp files
+    INCLUDEPATH += D:\opencv\opencv-4.10.0\build\Desktop_Qt_6_9_3_MSVC2022_64bit-RelWithDebInfo\install\include
+    INCLUDEPATH += D:\opencv\opencv-4.10.0\build\Desktop_Qt_6_9_3_MSVC2022_64bit-RelWithDebInfo\install\include\opencv2
 
-INCLUDEPATH +=D:\openCV\build-freetype-2.13.3-Desktop_Qt_6_5_3_MinGW_64_bit-Debug\install\include\freetype2
-INCLUDEPATH += D:\openCV\build-freetype-2.13.3-Desktop_Qt_6_5_3_MinGW_64_bit-Debug\install\include\freetype2\freetype
+    # DEFINES += FREETYPE
+    # INCLUDEPATH += D:\opencv\opencv-4.10.0\build\Desktop_Qt_6_9_3_MSVC2022_64bit-RelWithDebInfo\install\include\freetype2
+    # INCLUDEPATH += D:\opencv\opencv-4.10.0\build\Desktop_Qt_6_9_3_MSVC2022_64bit-RelWithDebInfo\install\include\freetype2\freetype
 
-# dll.a files
-LIBS += D:\openCV\build-opencv-4.10.0-Desktop_Qt_6_5_3_MinGW_64_bit-Debug\install\x64\mingw\lib\libopencv*
-LIBS += D:\openCV\build-freetype-2.13.3-Desktop_Qt_6_5_3_MinGW_64_bit-Debug\install\lib\lib*
+    LIBS += -L"D:/opencv/opencv-4.10.0/build/Desktop_Qt_6_9_3_MSVC2022_64bit-RelWithDebInfo/install/lib"
+
+    LIBS += -lopencv_core4100
+    LIBS += -lopencv_imgproc4100
+    LIBS += -lopencv_imgcodecs4100
+    LIBS += -lopencv_highgui4100
+    LIBS += -lopencv_videoio4100
+    LIBS += -lopencv_objdetect4100
+    LIBS += -lopencv_features2d4100
+    LIBS += -lopencv_flann4100
+    LIBS += -lopencv_calib3d4100
+    # LIBS +=    D:\opencv\opencv-4.10.0\build\Desktop_Qt_6_9_3_MSVC2022_64bit-RelWithDebInfo\install/lib/*
+
+    INCLUDEPATH += "D:\Program Files\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1\include"
+    LIBS += -L"D:\Program Files\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1\lib"
+    LIBS += \
+        -lavcodec \
+        -lavformat \
+        -lavfilter \
+        -lavutil \
+        -lswresample \
+        -lswscale
+
+} else {
 
 
-# ffmpeg
-INCLUDEPATH +=  D:\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1/include
-LIBS +=         D:\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1/lib/libavcodec.dll.a       \
-                D:\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1/lib/libavfilter.dll.a      \
-                D:\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1/lib/libavformat.dll.a      \
-                D:\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1/lib/libavutil.dll.a        \
-                D:\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1/lib/libswresample.dll.a    \
-                D:\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1/lib/libswscale.dll.a
+    # dll.a files
+    LIBS += D:\openCV\build-opencv-4.10.0-Desktop_Qt_6_5_3_MinGW_64_bit-Debug\install\x64\mingw\lib\libopencv*
+    LIBS += D:\openCV\build-freetype-2.13.3-Desktop_Qt_6_5_3_MinGW_64_bit-Debug\install\lib\lib*
+
+
+    # ffmpeg
+    INCLUDEPATH +=  "D:\Program Files\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1/include"
+    LIBS +=         "D:\Program Files\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1/lib/libavcodec.dll.a"       \
+                    "D:\Program Files\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1/lib/libavfilter.dll.a"      \
+                    "D:\Program Files\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1/lib/libavformat.dll.a "     \
+                    "D:\Program Files\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1/lib/libavutil.dll.a  "      \
+                    "D:\Program Files\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1/lib/libswresample.dll.a "   \
+                    "D:\Program Files\Qt\ffmpeg-n6.1-latest-win64-lgpl-shared-6.1/lib/libswscale.dll.a"
+}
+
+
+
+
+
+
 
 SOURCES += \
     detectprocess.cpp \
@@ -75,6 +119,8 @@ FORMS += \
 qnx: target.path = /tmp/$${TARGET}/bin
 else: unix:!android: target.path = /opt/$${TARGET}/bin
 !isEmpty(target.path): INSTALLS += target
+
+
 
 DISTFILES += \
     README.md \

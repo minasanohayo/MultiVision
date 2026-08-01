@@ -5,7 +5,11 @@
 #include <QMessageBox>
 #include <QRandomGenerator>
 #include <QSettings>
+
+#ifdef FREETYPE
 #include <freetype.hpp>
+#endif
+
 #include <iostream>
 // #include FT_FREETYPE_H
 #include <QElapsedTimer>
@@ -72,8 +76,9 @@ USB_Receiver::USB_Receiver(QWidget* parent)
     ui->cannyThreshold1ScrollBar->setValue(settings.value("cannyThreshold1ScrollBar").toInt());
     ui->cannyThreshold2ScrollBar->setValue(settings.value("cannyThreshold2ScrollBar").toInt());
 
-    templ = cv::imread("C:/Users/commander/Pictures/QQ20250505-181623.png", cv::IMREAD_COLOR);
-    templ_gray = cv::imread("C:/Users/commander/Pictures/QQ20250505-181623.png", cv::IMREAD_GRAYSCALE);
+    auto img = "C:\\Users\\xecommander\\Desktop\\QQ20260320-022100.png";
+    templ = cv::imread( img , cv::IMREAD_COLOR);
+    templ_gray = cv::imread( img , cv::IMREAD_GRAYSCALE);
     m_cv.template_sift_init(templ);
 
 #define TEST_BLOCK 0
@@ -425,6 +430,7 @@ void USB_Receiver::dropEvent(QDropEvent* event)
 
     if (event->mimeData()->hasUrls()) // 如果拖放的是url地址
     {
+        qDebug()<<"dropEvent";
         //        QElapsedTimer timer;
 
         //        int msc;
@@ -437,6 +443,7 @@ void USB_Receiver::dropEvent(QDropEvent* event)
 
         if (QImage(imgPath, format).isNull())
             return;
+        qDebug()<<"QImage isnt null";
         QImage&& _img = QImage(imgPath);
         updateImage(_img);
 
