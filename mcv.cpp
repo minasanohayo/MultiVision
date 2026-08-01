@@ -54,7 +54,6 @@ void mCv::packageDetect(const cv::Mat& src, cv::Mat& dst, double threshold1, dou
     cv::dilate(canny, canny,
         getStructuringElement(cv::MORPH_RECT, cv::Size(3, 3)),
         cv::Point(-1, -1), 4);
-
     // 再腐蚀
     cv::erode(canny, canny,
         getStructuringElement(cv::MORPH_RECT, cv::Size(3, 3)),
@@ -75,21 +74,21 @@ void mCv::packageDetect(const cv::Mat& src, cv::Mat& dst, double threshold1, dou
             i++;
             auto area = cv::contourArea(contour);
             if (area < -10000 && area < 1005000) {
-                cv::RotatedRect minRect = cv::minAreaRect(contour);
-                // 获取矩形的四个顶点
-                cv::Point2f vertices[4];
-                minRect.points(vertices);
-                // 绘制最小外接矩形
-                for (int j = 0; j < 4; j++) {
-                    cv::line(src, vertices[j], vertices[(j + 1) % 4], cv::Scalar(0, 255, 0), 2);
-                }
+                //                cv::RotatedRect minRect = cv::minAreaRect(contour);
+                //                // 获取矩形的四个顶点
+                //                cv::Point2f vertices[4];
+                //                minRect.points(vertices);
+                //                // 绘制最小外接矩形
+                //                for (int j = 0; j < 4; j++) {
+                //                    cv::line(src, vertices[j], vertices[(j + 1) % 4], cv::Scalar(0, 255, 0), 2);
+                //                }
             } else if (area > 100000) {
                 float peri = arcLength(contour, true);
                 cv::approxPolyDP(contour, conPoly[i], 0.02 * peri, true); // contour ---》conPoly[i]
                 boundRect[i] = cv::boundingRect(conPoly[i]);
                 cv::drawContours(src, conPoly, i, cv::Scalar(255, 0, 255), 2);
 
-                cv::Mat warp = getWarp(src, conPoly[i], 500, 800);
+                cv::Mat warp = getWarp(src, conPoly[i], 500, 800); // 用四个点做透视变换
                 dst = std::move(warp);
                 return;
             }
@@ -128,6 +127,7 @@ cv::Mat mCv::getWarp(const cv::Mat& img, std::vector<cv::Point> points, float w,
 
 void mCv::f_sift(cv::Mat src)
 {
+    return;
 
     // cv::Ptr<cv::SIFT> sift = cv::SIFT::create();
     //  检测关键点和描述符
@@ -142,8 +142,9 @@ void mCv::f_sift(cv::Mat src)
     imshow("SIFT Features", output);
 }
 
-void mCv::template_sift_init(cv::Mat template_img)
+void mCv::template_sift_init(cv::Mat img)
 {
+    template_img = img.clone();
     cv::Mat gray;
     if (template_img.type() == CV_8UC1)
         gray = template_img.clone();
@@ -215,32 +216,64 @@ void mCv::sift_detect(cv::Mat img, cv::Mat dst)
     //    cv::normalize(srcPoints, srcNorm);
     //    cv::normalize(dstPoints, dstNorm);
 
-    cv::Mat H = cv::findHomography(srcPoints, dstPoints, cv::RANSAC, 5.0); // RANSAC算法
+    cv::Mat H = cv::findHomography(srcPoints, dstPoints, cv::RANSAC, 3.0); // RANSAC算法
 
-    // H = cv::Mat::eye(3, 3, CV_64F);
     if (H.empty() || H.rows != 3 || H.cols != 3) {
         qDebug() << "Homography matrix is invalid!";
         return;
     }
+    auto tw = template_img.size().width;
+    auto th = template_img.size().height;
     // 定义模板图的四个角点
     std::vector<cv::Point2f> objCorners(4);
-    objCorners[0] = cv::Point2f(20, 20);
-    objCorners[1] = cv::Point2f(384, 16);
-    objCorners[2] = cv::Point2f(404, 598);
-    objCorners[3] = cv::Point2f(33, 600);
+    objCorners[0] = cv::Point2f(0, 0);
+    objCorners[1] = cv::Point2f(tw - 1, 0);
+    objCorners[2] = cv::Point2f(tw - 1, th);
+    objCorners[3] = cv::Point2f(0, th);
 
     // 将角点映射到目标图像
     std::vector<cv::Point2f> sceneCorners;
 
     perspectiveTransform(objCorners, sceneCorners, H);
 
-    for (int j = 0; j < H.rows; ++j) {
-        qDebug() << H.at<float>(j, 0) << H.at<float>(j, 1) << H.at<float>(j, 2);
-    }
-    qDebug() << "";
+    //    for (int j = 0; j < H.rows; ++j) {
+    //        qDebug() << H.at<float>(j, 0) << H.at<float>(j, 1) << H.at<float>(j, 2);
+    //    }
+    //    qDebug() << "";
     // 绘制映射后的边界框
     line(img, sceneCorners[0], sceneCorners[1], cv::Scalar(0, 255, 0), 2);
     line(img, sceneCorners[1], sceneCorners[2], cv::Scalar(0, 255, 0), 2);
     line(img, sceneCorners[2], sceneCorners[3], cv::Scalar(0, 255, 0), 2);
     line(img, sceneCorners[3], sceneCorners[0], cv::Scalar(0, 255, 0), 2);
+
+    // 创建连线可视化图像
+
+    cv::Mat matchImg;
+    std::vector<cv::DMatch> showMatches(goodMatches.begin(), goodMatches.end()); // 需要显示的特征匹配对
+
+    // 绘制匹配连线（左右并排显示）
+    cv::drawMatches(
+        template_img, template_keypoints, // 左图及其特征点
+        img, keypoints, // 右图及其特征点
+        showMatches, // 要显示的匹配对集合
+        matchImg, // 输出图像
+        cv::Scalar::all(-1), // 连线颜色随机
+        cv::Scalar::all(-1), // 关键点颜色随机
+        std::vector<char>(), // 掩码（空表示绘制全部）
+        cv::DrawMatchesFlags::NOT_DRAW_SINGLE_POINTS // 不绘制未匹配的点
+    );
+
+    // 在连线图上叠加单应性变换框（注意坐标偏移）
+    std::vector<cv::Point2f> offsetSceneCorners(sceneCorners.size());
+    for (size_t i = 0; i < sceneCorners.size(); i++) {
+        offsetSceneCorners[i] = sceneCorners[i] + cv::Point2f(template_img.cols, 0); // 右移左图宽度
+    }
+
+    // 绘制绿色边框
+    //    cv::polylines(matchImg, offsetSceneCorners, true,
+    //        cv::Scalar(0, 255, 0), 2, cv::LINE_AA);
+    qDebug() << "333...";
+    // 显示最终结果
+    cv::imshow("Feature Matching & Homography", matchImg);
+    // --- 新增代码结束 ---
 }

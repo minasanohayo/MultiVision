@@ -37,6 +37,11 @@ public:
         m_pixmap = QPixmap::fromImage(dispImage); // 转换为 QPixmap
         update(); // 触发控件重绘
     }
+    void updatePix(QPixmap dispPix)
+    {
+        m_pixmap = dispPix.copy();
+        update();
+    }
     QPixmap getPixmap()
     {
         return m_pixmap;

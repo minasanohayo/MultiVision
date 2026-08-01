@@ -3,6 +3,7 @@
 #include "detectprocess.h"
 #include "mcv.h"
 #include "player/player.h"
+#include "sudokuwidget.h"
 #include "xe_qtcvutils.h"
 #include "xeimage.h"
 #include <QDateTime>
@@ -15,6 +16,7 @@
 #include <QSettings>
 #include <QTimer>
 #include <list>
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
 class USB_Receiver;
@@ -117,6 +119,10 @@ private slots:
 
     void on_SIFT_BUTTON_clicked();
 
+    void on_sudokuButton_clicked();
+
+    void on_pushButton_5_clicked();
+
 private:
     Ui::USB_Receiver* ui;
     void updatePortList(); // 更新com口列表
@@ -144,6 +150,10 @@ private:
     Player m_player;
     cv::VideoCapture uvcCap; // uvc class
     mCv m_cv;
+    SudokuWidget* m_sudokuWidget = nullptr;
+
+    cv::Mat mat_processBegin;
+    cv::Mat mat_processEnd;
 
 protected:
     void dropEvent(QDropEvent* event) override;

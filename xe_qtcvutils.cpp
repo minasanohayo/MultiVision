@@ -115,13 +115,14 @@ UtilsStatus edgeSobel(cv::Mat& src, cv::Mat& dst, unsigned int kernel)
         cv::Mat grayMat;
         cv::cvtColor(src, grayMat, cv::COLOR_BGR2GRAY);
         cv::Sobel(grayMat, sobelX, CV_8U, 1, 0); // 水平梯度
-        cv::Sobel(grayMat, sobelY, CV_8U, 0, 1); // 垂直梯度
+        // cv::Sobel(grayMat, sobelY, CV_8U, 0, 1); // 垂直梯度
     } else {
 
         cv::Sobel(src, sobelX, CV_8U, 1, 0); // 水平梯度
-        cv::Sobel(src, sobelY, CV_8U, 0, 1); // 垂直梯度
+        // cv::Sobel(src, sobelY, CV_8U, 0, 1); // 垂直梯度
     }
-
+    dst = sobelX.clone();
+    return Success;
     cv::addWeighted(sobelX, 0.5, sobelY, 0.5, 0, dst); // 合并水平和垂直梯度
 
     return Success;

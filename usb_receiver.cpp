@@ -62,7 +62,7 @@ USB_Receiver::USB_Receiver(QWidget* parent)
     uvcTimeout = 30;
     uvcTimer->start(uvcTimeout);
     updatePortList();
-    cv::utils::logging::setLogLevel(cv::utils::logging::LOG_LEVEL_WARNING);
+    // cv::utils::logging::setLogLevel(cv::utils::logging::LOG_LEVEL_WARNING);
 
     initFontsList();
 
@@ -81,9 +81,11 @@ USB_Receiver::USB_Receiver(QWidget* parent)
     templ_gray = cv::imread( img , cv::IMREAD_GRAYSCALE);
     m_cv.template_sift_init(templ);
 
+
+
 #define TEST_BLOCK 0
 #if TEST_BLOCK
-// 在Qt项目中添加以下代码验证
+//   添加以下代码验证
 #include <opencv2/core/utility.hpp>
 
     qDebug() << "cv::getBuildInformation()  START -----------------------------------";
@@ -259,6 +261,7 @@ void USB_Receiver::processes()
 
 void USB_Receiver::processes(cv::Mat& mat)
 {
+    mat_processBegin = mat.clone();
 
     int _W = mat.size().width; // 768
     int _H = mat.size().height; // 576
@@ -335,7 +338,7 @@ void USB_Receiver::processes(cv::Mat& mat)
 
             // cv::imshow("canny", mat);
 
-            qDebug() << "符合条件的: " << Xe_QtCVUtils::__classification(mat);
+            // qDebug() << "符合条件的: " << Xe_QtCVUtils::__classification(mat);
         }
     }
     // --------------------------------------
@@ -410,7 +413,7 @@ void USB_Receiver::processes(cv::Mat& mat)
         // qDebug() << "ui->openGLWidget->isInit NO!";
     }
     // ***************OPENGL END**************************************
-
+    mat_processEnd = mat.clone();
     QImage disp;
     int ret = Xe_QtCVUtils::matToQImg(mat, disp); // Mat ..->..QImage
 
@@ -896,3 +899,47 @@ void USB_Receiver::on_SIFT_BUTTON_clicked()
 
     m_cv.f_sift(templ);
 }
+
+void USB_Receiver::on_sudokuButton_clicked()
+{
+    // 如果sudokuWidget存在，则更新图像
+    if (m_sudokuWidget != nullptr) {
+
+        m_sudokuWidget->updateSrc(mat_processBegin);
+        m_sudokuWidget->updateEdge(mat_processEnd);
+    }
+    // 如果sudokuWidget不存在，用新图像初始化一个sudokuWidget窗口
+    else if (m_sudokuWidget == nullptr) {
+        qDebug() << "sudoku Widget";
+        m_sudokuWidget = new SudokuWidget(mat_processBegin);
+        m_sudokuWidget->setAttribute(Qt::WA_DeleteOnClose); // 关闭时自动释放内存
+        m_sudokuWidget->show();
+    }
+}
+
+void USB_Receiver::on_pushButton_5_clicked()
+{
+    // 创建 VideoCapture 对象并打开视频文件
+    cv::VideoCapture cap("G:\\[BV1TT4y1A7ZG].mp4");
+
+    // 检查视频是否成功打开
+    if (!cap.isOpened()) {
+        std::cerr << "Error: Could not open video file." << std::endl;        return;
+    }
+
+    cv::Mat frame;
+    while (true) {
+        // 读取下一帧
+        cap >> frame;
+
+        // 如果帧为空，说明视频已经结束
+        if (frame.empty()) {
+            break;
+        }
+
+        // 显示当前帧
+        imshow("Video", frame);
+
+ }
+    }
+
