@@ -57,6 +57,19 @@ USB_Receiver::USB_Receiver(QWidget* parent)
         };
     });
 
+    connect(ui->imageWidget,&ImageWidget::updatePoint,this, [this](ImageWidget::PosPoint first, ImageWidget::PosPoint sec) {
+        qDebug()<<first.imagePoint
+                <<sec.imagePoint;
+    });
+
+    connect(ui->imageWidget,&ImageWidget::updateCurrentPoint,this, [this](ImageWidget::PosPoint point) {
+
+        QString str = QString("%1,%2").arg(point.imagePoint.x()).arg(point.imagePoint.y());
+
+        statusBar()->showMessage(str);
+
+    });
+
     tickTimeout = 500;
     tickTimer->start(tickTimeout);
     uvcTimeout = 30;

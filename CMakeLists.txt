@@ -4,6 +4,7 @@ project(MultiVision VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # ============================================================
 # Qt 配置
@@ -95,6 +96,9 @@ set(SOURCES
     usb_receiver.cpp
     xe_qtcvutils.cpp
     xeimage.cpp
+
+    caliper/testCaliper.cpp
+    caliper/Caliper.cpp
 )
 
 set(HEADERS
@@ -114,6 +118,8 @@ set(HEADERS
     usb_receiver.h
     xe_qtcvutils.h
     xeimage.h
+
+    caliper/Caliper.h
 )
 
 set(FORMS
@@ -130,11 +136,12 @@ set(RESOURCES
 # ============================================================
 # 可执行目标
 # ============================================================
-qt_add_executable(${PROJECT_NAME}
+qt_add_executable(${PROJECT_NAME} WIN32
     ${SOURCES}
     ${HEADERS}
     ${FORMS}
     ${RESOURCES}
+    caliper/testCaliper.h
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE ${OpenCV_INCLUDE_DIRS})

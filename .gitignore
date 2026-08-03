@@ -77,4 +77,5 @@ CMakeLists.txt.user*
 *.pro.user
 
 Desktop*/
+.vscode/
 
