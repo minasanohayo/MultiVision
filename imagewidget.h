@@ -57,11 +57,14 @@ public:
     {
         // m_pixmap = QPixmap::fromImage(dispImage).scaled(size().width(), size().height(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
         m_pixmap = QPixmap::fromImage(dispImage); // 转换为 QPixmap
+        Xe_QtCVUtils::qImgToMat(dispImage, m_cvImage); // 缓存 OpenCV 图像，避免 paintEvent 中重复转换
         update(); // 触发控件重绘
     }
     void updatePix(QPixmap dispPix)
     {
         m_pixmap = dispPix.copy();
+        QImage img = m_pixmap.toImage();
+        Xe_QtCVUtils::qImgToMat(img, m_cvImage); // 缓存 OpenCV 图像
         update();
     }
     const QPixmap& getPixmap() const
@@ -261,6 +264,7 @@ public:
     }
 private:
     QPixmap m_pixmap; // 存储显示的图像
+    cv::Mat m_cvImage; // 缓存的 OpenCV 图像，跟随 m_pixmap 更新
     PosPoint firstPoint;
     PosPoint secPoint;
 
@@ -268,6 +272,39 @@ private:
     InteractionState m_interactionState = InteractionState::Idle;
 
     TestCaliper testCaliper;
+
+    // widget（控件）坐标 → 原始图像像素坐标，返回 (-1,-1) 表示在图片区域外
+    QPoint widgetPosToImagePos(QPoint widgetPos) const
+    {
+        const QSize targetSize = m_pixmap.size().scaled(size(), Qt::KeepAspectRatio);
+        const int offsetX = (width() - targetSize.width()) / 2;
+        const int offsetY = (height() - targetSize.height()) / 2;
+
+        if (widgetPos.x() < offsetX || widgetPos.x() >= offsetX + targetSize.width() ||
+            widgetPos.y() < offsetY || widgetPos.y() >= offsetY + targetSize.height()) {
+            return QPoint(-1, -1);
+        }
+
+        double scaleX = (double)m_pixmap.width() / targetSize.width();
+        double scaleY = (double)m_pixmap.height() / targetSize.height();
+        int px = qBound(0, (int)((widgetPos.x() - offsetX) * scaleX), m_pixmap.width() - 1);
+        int py = qBound(0, (int)((widgetPos.y() - offsetY) * scaleY), m_pixmap.height() - 1);
+        return QPoint(px, py);
+    }
+
+    // 原始图像像素坐标 → widget（控件）坐标
+    QPointF imagePosToWidgetPos(QPointF imagePos) const
+    {
+        const QSize targetSize = m_pixmap.size().scaled(size(), Qt::KeepAspectRatio);
+        const int offsetX = (width() - targetSize.width()) / 2;
+        const int offsetY = (height() - targetSize.height()) / 2;
+
+        double scaleX = (double)targetSize.width() / m_pixmap.width();
+        double scaleY = (double)targetSize.height() / m_pixmap.height();
+
+        return QPointF(imagePos.x() * scaleX + offsetX,
+                       imagePos.y() * scaleY + offsetY);
+    }
 
     void drawLine(QPainter &painter)
     {
@@ -283,10 +320,7 @@ private:
             painter.drawLine(startP, endP);
             qDebug() << "画线:" << startP << endP;
 
-            cv::Mat cvMat;
-            QImage image = m_pixmap.toImage();
-            Xe_QtCVUtils::qImgToMat(image, cvMat);
-            testCaliper.testLineCaliper(cvMat,
+            testCaliper.testLineCaliper(m_cvImage,
                                         cv::Point(firstPoint.imagePoint.x(), firstPoint.imagePoint.y()),
                                         cv::Point(secPoint.imagePoint.x(), secPoint.imagePoint.y()));
 
@@ -314,11 +348,8 @@ private:
                                    imgPoint2wgtPoint(secPoint)).length();
             painter.drawEllipse(imgPoint2wgtPoint(firstPoint), wgtRadius, wgtRadius);
 
-            cv::Mat cvMat;
-            QImage image = m_pixmap.toImage();
-            Xe_QtCVUtils::qImgToMat(image, cvMat);
             qDebug() << "卡尺圆心和半径：" << firstPoint.imagePoint.x() << firstPoint.imagePoint.y() << imgRadius;
-            testCaliper.testCircleCaliper(cvMat,
+            testCaliper.testCircleCaliper(m_cvImage,
                                           cv::Point(firstPoint.imagePoint.x(), firstPoint.imagePoint.y()),
                                           imgRadius);
             paintCircleCaliperWithQt(painter, testCaliper.circleResult);
@@ -440,7 +471,7 @@ private:
                                                   PosPoint{QPointF(result.x, result.y),
                                                            m_pixmap.size().width(),
                                                            m_pixmap.size().height()}),
-                                (result.r),
+                                imgLength2wgtLength(result.r),
                                 imgLength2wgtLength(result.r));
             qDebug() << "圆形检测成功！";
             qDebug() << "圆心: (" << result.x << ", " << result.y << "), 半径: " << result.r ;
