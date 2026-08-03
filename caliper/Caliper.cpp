@@ -27,9 +27,15 @@ cv::Mat CaliperBase::extractRotatedRoiOptimized(const cv::Mat& image, cv::Point2
     M.at<double>(0, 2) += (size.width / 2.0 - center.x);
     M.at<double>(1, 2) += (size.height / 2.0 - center.y);
 
+    // qDebug()<<"size"<<size.width<<size.height;
+
+
     // 3. 仿射变换。使用线性插值可获得比最近邻更平滑的投影/梯度。
+    // 也包括了裁剪的功能。旋转变换并裁剪到->size(7×40)的区域
     cv::Mat dst;
     cv::warpAffine(image, dst, M, size, cv::INTER_LINEAR, cv::BORDER_REPLICATE);
+
+
     return dst;
 }
 
@@ -69,11 +75,14 @@ bool CaliperBase::detectSingleEdge(const cv::Mat& gray_image, cv::Point2f center
     if (patch.empty()) return false;
 
     // 投影：将 2D 图像块降维为单列（每行取平均灰度值）
+    // 把 ROI区域7×40 (patch:仿射旋转后) 压成1×40 (profile_mat)
     cv::Mat profile_mat;
     cv::reduce(patch, profile_mat, 1, cv::REDUCE_AVG, CV_32F);
+
     // 高斯平滑投影曲线，减少噪声对梯度的干扰
     cv::GaussianBlur(profile_mat, profile_mat, cv::Size(1, 5), 0.0);
 
+    // 关键步骤
     // 计算梯度：相邻行之间的灰度差分
     std::vector<float> diff(params_.search_len - 1);
     for (int k = 0; k < params_.search_len - 1; ++k) {
@@ -153,6 +162,8 @@ bool CaliperBase::detectSingleEdge(const cv::Mat& gray_image, cv::Point2f center
  * @return CircleResult 拟合结果，包含圆心坐标 (x,y)、半径 r 和成功标志 found
  */
 CircleResult CircleCaliper::run(const cv::Mat& image, cv::Mat visualize) {
+
+    qDebug()<<"run:";
     if (params_.num_calipers <= 0) return { 0, 0, 0, false };
 
     cv::Mat gray;
@@ -162,6 +173,8 @@ CircleResult CircleCaliper::run(const cv::Mat& image, cv::Mat visualize) {
 
     detected_points_.clear();
     double angle_step = 360.0 / params_.num_calipers;
+
+    qDebug()<<"num_calipers:"<<params_.num_calipers;
 
     // 在圆周等角度位置布置卡尺，沿径向方向搜索边缘
     for (int i = 0; i < params_.num_calipers; ++i) {

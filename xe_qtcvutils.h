@@ -30,6 +30,7 @@ UtilsStatus filterBilateral(cv::Mat& src, cv::Mat& dst, int d = 8, double sigmaC
 // edge detect
 UtilsStatus edgeSobel(cv::Mat& src, cv::Mat& dst, unsigned int kernel = 5);
 UtilsStatus edgeCanny(cv::Mat& src, cv::Mat& dst, double threshold1, double threshold2, int apertureSize = 3);
+UtilsStatus edgeLaplacian(cv::Mat& src, cv::Mat& dst, unsigned int kernel = 5);
 
 // mat转字符画
 UtilsStatus characterDraw(cv::Mat& src, char* dst);

@@ -110,23 +110,54 @@ UtilsStatus filterBilateral(cv::Mat& src, cv::Mat& dst, int d, double sigmaColor
 UtilsStatus edgeSobel(cv::Mat& src, cv::Mat& dst, unsigned int kernel)
 {
     cv::Mat sobelX, sobelY;
+    cv::Mat gray;
 
-    if (src.type() == CV_8UC3) {
-        cv::Mat grayMat;
-        cv::cvtColor(src, grayMat, cv::COLOR_BGR2GRAY);
-        cv::Sobel(grayMat, sobelX, CV_8U, 1, 0); // 水平梯度
-        // cv::Sobel(grayMat, sobelY, CV_8U, 0, 1); // 垂直梯度
-    } else {
+    if (src.channels() == 3)
+        cv::cvtColor(src,gray,cv::COLOR_BGR2GRAY);
+    else
+        gray = src;
 
-        cv::Sobel(src, sobelX, CV_8U, 1, 0); // 水平梯度
-        // cv::Sobel(src, sobelY, CV_8U, 0, 1); // 垂直梯度
-    }
-    dst = sobelX.clone();
-    return Success;
-    cv::addWeighted(sobelX, 0.5, sobelY, 0.5, 0, dst); // 合并水平和垂直梯度
+    cv::Sobel(gray,sobelX,CV_32F,1,0);
+    cv::Sobel(gray,sobelY,CV_32F,0,1);
+
+    cv::Mat magnitude;
+
+    // magnitude = √(X^2 + Y^2)
+    cv::magnitude(sobelX,sobelY,magnitude);
+
+    /*
+     * convertTo
+        负值：一种方向的亮度变化
+        正值：相反方向的亮度变化
+     *
+    */
+    magnitude.convertTo(dst,CV_8U);
+
+
+    cv::Mat sharp;
+
+    cv::addWeighted(
+        gray,
+        1.0,
+        dst,
+        0.3,
+        0,
+        dst
+        );
 
     return Success;
 }
+
+UtilsStatus edgeLaplacian(cv::Mat &src, cv::Mat &dst, unsigned int kernel)
+{
+    cv::Mat lap;
+    cv::Laplacian(src, lap, CV_64F,kernel);
+    //结果转换成 8 位无符号图像 (CV_8U)。
+    cv::convertScaleAbs(lap, dst);
+
+    return UtilsStatus::Success;
+}
+
 
 UtilsStatus edgeCanny(cv::Mat& src, cv::Mat& dst, double threshold1, double threshold2, int apertureSize)
 {
@@ -584,6 +615,8 @@ void myFilter2D(const cv::Mat& src, cv::Mat& dst, const cv::Mat& kernel,
         }
     }
 }
+
+
 // cv::connectedComponents()
 
 }

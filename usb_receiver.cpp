@@ -305,7 +305,7 @@ void USB_Receiver::processes(cv::Mat& mat)
         // 必须为 CV_8UC1 或 CV_8UC3
         // qDebug() << mat.type() == cv::Formatted;
         // 双边滤波器不允许原地修改
-        cv::Mat tmp = std::move(mat);
+        cv::Mat tmp = (mat);
 
         Xe_QtCVUtils::filterBilateral(tmp, mat,
             ui->bilateralDScrollBar->value(),
@@ -314,7 +314,7 @@ void USB_Receiver::processes(cv::Mat& mat)
         // qDebug() << "bilateralFilter success!";
     }
     if (ui->sobelButton->isChecked()) {
-        cv::Mat tmp = std::move(mat);
+        cv::Mat tmp = (mat);
 
         Xe_QtCVUtils::edgeSobel(tmp, mat, 5);
 
@@ -323,6 +323,11 @@ void USB_Receiver::processes(cv::Mat& mat)
         //                 << "*" << mat.channels();
 
         // cv::imshow("sobel", mat);
+    }
+
+    if (ui->LaplacianButton->isChecked()) {
+        cv::Mat tmp = (mat);
+         Xe_QtCVUtils::edgeLaplacian(tmp, mat, 5);
     }
 
     // 灰度图/阈值分割
@@ -339,7 +344,7 @@ void USB_Receiver::processes(cv::Mat& mat)
     }
     // canny分割
     if (ui->cannyButton->isChecked() && !ui->packageDetect->isChecked()) {
-        cv::Mat tmp = std::move(mat);
+        cv::Mat tmp = (mat);
         Xe_QtCVUtils::edgeCanny(tmp, mat,
             ui->cannyThreshold1ScrollBar->value(),
             ui->cannyThreshold2ScrollBar->value());
@@ -717,6 +722,12 @@ void USB_Receiver::on_sobelButton_clicked()
     processes();
 }
 
+void USB_Receiver::on_LaplacianButton_clicked()
+{
+    processes();
+}
+
+
 void USB_Receiver::on_cannyButton_clicked()
 {
     processes();
@@ -742,7 +753,7 @@ void USB_Receiver::on_actionsave_triggered()
 
     QString filePath = QFileDialog::getSaveFileName(this, tr("Save Image"), currentDateTime.toString("MM_dd_hh_mm_ss"), tr("Images (*.png *.jpg *.bmp)"));
 
-    QPixmap&& tmp = ui->imageWidget->getPixmap();
+    const QPixmap& tmp = ui->imageWidget->getPixmap();
 
     if (!filePath.isEmpty()) {
         // 保存文件
@@ -954,6 +965,10 @@ void USB_Receiver::on_pushButton_5_clicked()
         // 显示当前帧
         imshow("Video", frame);
 
- }
     }
+}
+
+
+
+
 

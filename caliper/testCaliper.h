@@ -31,11 +31,12 @@ public:
 
 
     void testLineCaliper(cv::Mat img,cv::Point caliperStartPoint,cv::Point caliperEndPoint);
-    void testCircleCaliper() ;
+    void testCircleCaliper(cv::Mat img,cv::Point center,int radius );
 
 
 
-    LineResult result;
+    LineResult lineResult;
+    CircleResult circleResult;
 
 
 };

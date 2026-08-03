@@ -65,7 +65,7 @@ border-radius: 5px;
           <string/>
          </property>
          <property name="alignment">
-          <set>Qt::AlignCenter</set>
+          <set>Qt::AlignmentFlag::AlignCenter</set>
          </property>
         </widget>
        </item>
@@ -116,7 +116,7 @@ border-radius: 5px;
           <string/>
          </property>
          <property name="alignment">
-          <set>Qt::AlignCenter</set>
+          <set>Qt::AlignmentFlag::AlignCenter</set>
          </property>
         </widget>
        </item>
@@ -432,10 +432,10 @@ color: white; background-color: rgba(119, 25, 170,220);
            <item>
             <spacer name="horizontalSpacer">
              <property name="orientation">
-              <enum>Qt::Horizontal</enum>
+              <enum>Qt::Orientation::Horizontal</enum>
              </property>
              <property name="sizeType">
-              <enum>QSizePolicy::Minimum</enum>
+              <enum>QSizePolicy::Policy::Minimum</enum>
              </property>
              <property name="sizeHint" stdset="0">
               <size>
@@ -653,7 +653,7 @@ color: rgb(255, 255, 255);</string>
           <string notr="true"/>
          </property>
          <property name="currentIndex">
-          <number>4</number>
+          <number>2</number>
          </property>
          <widget class="QWidget" name="Gray">
           <property name="geometry">
@@ -661,7 +661,7 @@ color: rgb(255, 255, 255);</string>
             <x>0</x>
             <y>0</y>
             <width>150</width>
-            <height>339</height>
+            <height>344</height>
            </rect>
           </property>
           <attribute name="label">
@@ -710,7 +710,7 @@ color: rgb(255, 255, 255);</string>
               <number>255</number>
              </property>
              <property name="orientation">
-              <enum>Qt::Horizontal</enum>
+              <enum>Qt::Orientation::Horizontal</enum>
              </property>
             </widget>
            </item>
@@ -720,7 +720,7 @@ color: rgb(255, 255, 255);</string>
               <number>255</number>
              </property>
              <property name="orientation">
-              <enum>Qt::Horizontal</enum>
+              <enum>Qt::Orientation::Horizontal</enum>
              </property>
             </widget>
            </item>
@@ -732,7 +732,7 @@ color: rgb(255, 255, 255);</string>
             <x>0</x>
             <y>0</y>
             <width>150</width>
-            <height>339</height>
+            <height>344</height>
            </rect>
           </property>
           <attribute name="label">
@@ -808,7 +808,7 @@ color: rgb(255, 255, 255);</string>
                    <bool>false</bool>
                   </property>
                   <property name="buttonSymbols">
-                   <enum>QAbstractSpinBox::UpDownArrows</enum>
+                   <enum>QAbstractSpinBox::ButtonSymbols::UpDownArrows</enum>
                   </property>
                   <property name="specialValueText">
                    <string/>
@@ -904,7 +904,7 @@ color: rgb(255, 255, 255);</string>
                    <number>2</number>
                   </property>
                   <property name="stepType">
-                   <enum>QAbstractSpinBox::DefaultStepType</enum>
+                   <enum>QAbstractSpinBox::StepType::DefaultStepType</enum>
                   </property>
                   <property name="value">
                    <number>3</number>
@@ -939,7 +939,7 @@ color: rgb(255, 255, 255);</string>
                    <number>99</number>
                   </property>
                   <property name="orientation">
-                   <enum>Qt::Horizontal</enum>
+                   <enum>Qt::Orientation::Horizontal</enum>
                   </property>
                  </widget>
                 </item>
@@ -1022,7 +1022,7 @@ color: rgb(255, 255, 255);</string>
                    <number>1</number>
                   </property>
                   <property name="orientation">
-                   <enum>Qt::Horizontal</enum>
+                   <enum>Qt::Orientation::Horizontal</enum>
                   </property>
                  </widget>
                 </item>
@@ -1064,7 +1064,7 @@ color: rgb(255, 255, 255);</string>
                    <number>1</number>
                   </property>
                   <property name="orientation">
-                   <enum>Qt::Horizontal</enum>
+                   <enum>Qt::Orientation::Horizontal</enum>
                   </property>
                  </widget>
                 </item>
@@ -1100,7 +1100,7 @@ color: rgb(255, 255, 255);</string>
                    <number>1</number>
                   </property>
                   <property name="orientation">
-                   <enum>Qt::Horizontal</enum>
+                   <enum>Qt::Orientation::Horizontal</enum>
                   </property>
                  </widget>
                 </item>
@@ -1124,28 +1124,13 @@ color: rgb(255, 255, 255);</string>
             <x>0</x>
             <y>0</y>
             <width>150</width>
-            <height>339</height>
+            <height>344</height>
            </rect>
           </property>
           <attribute name="label">
            <string>Edge </string>
           </attribute>
-          <layout class="QVBoxLayout" name="verticalLayout_7">
-           <property name="spacing">
-            <number>9</number>
-           </property>
-           <property name="leftMargin">
-            <number>0</number>
-           </property>
-           <property name="topMargin">
-            <number>0</number>
-           </property>
-           <property name="rightMargin">
-            <number>0</number>
-           </property>
-           <property name="bottomMargin">
-            <number>0</number>
-           </property>
+          <layout class="QVBoxLayout" name="verticalLayout_10">
            <item>
             <widget class="QRadioButton" name="radioButton">
              <property name="text">
@@ -1168,6 +1153,23 @@ color: rgb(255, 255, 255);</string>
               <bool>true</bool>
              </property>
             </widget>
+           </item>
+           <item>
+            <layout class="QVBoxLayout" name="verticalLayout_7">
+             <item>
+              <widget class="QPushButton" name="LaplacianButton">
+               <property name="text">
+                <string>Laplacian</string>
+               </property>
+               <property name="checkable">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QSpinBox" name="spinBox"/>
+             </item>
+            </layout>
            </item>
            <item>
             <layout class="QVBoxLayout" name="verticalLayout_6">
@@ -1223,7 +1225,7 @@ color: rgb(255, 255, 255);</string>
                 <number>100</number>
                </property>
                <property name="orientation">
-                <enum>Qt::Horizontal</enum>
+                <enum>Qt::Orientation::Horizontal</enum>
                </property>
               </widget>
              </item>
@@ -1245,7 +1247,7 @@ color: rgb(255, 255, 255);</string>
                 <number>200</number>
                </property>
                <property name="orientation">
-                <enum>Qt::Horizontal</enum>
+                <enum>Qt::Orientation::Horizontal</enum>
                </property>
               </widget>
              </item>
@@ -1269,7 +1271,7 @@ color: rgb(255, 255, 255);</string>
             <x>0</x>
             <y>0</y>
             <width>150</width>
-            <height>339</height>
+            <height>344</height>
            </rect>
           </property>
           <attribute name="label">
@@ -1355,16 +1357,16 @@ border-color: rgba(119, 25, 170,220);
               </font>
              </property>
              <property name="layoutDirection">
-              <enum>Qt::LeftToRight</enum>
+              <enum>Qt::LayoutDirection::LeftToRight</enum>
              </property>
              <property name="autoFillBackground">
               <bool>false</bool>
              </property>
              <property name="sizeAdjustPolicy">
-              <enum>QComboBox::AdjustToContentsOnFirstShow</enum>
+              <enum>QComboBox::SizeAdjustPolicy::AdjustToContentsOnFirstShow</enum>
              </property>
              <property name="fontFilters">
-              <set>QFontComboBox::MonospacedFonts|QFontComboBox::ScalableFonts</set>
+              <set>QFontComboBox::FontFilter::MonospacedFonts|QFontComboBox::FontFilter::ScalableFonts</set>
              </property>
              <property name="currentFont">
               <font>
@@ -1486,7 +1488,7 @@ border-color: rgba(119, 25, 170,220);
             <x>0</x>
             <y>0</y>
             <width>150</width>
-            <height>339</height>
+            <height>344</height>
            </rect>
           </property>
           <attribute name="label">

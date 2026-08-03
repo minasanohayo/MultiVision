@@ -123,6 +123,9 @@ private slots:
 
     void on_pushButton_5_clicked();
 
+
+    void on_LaplacianButton_clicked();
+
 private:
     Ui::USB_Receiver* ui;
     void updatePortList(); // 更新com口列表

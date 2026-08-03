@@ -46,11 +46,11 @@ void TestCaliper::testLineCaliper(cv::Mat img,cv::Point caliperStartPoint,cv::Po
     LineCaliper caliper(caliperStartPoint, caliperEndPoint, params);
 
     // 4. 执行检测（若传入可视化图像则会在其上绘制结果）
-    result = caliper.run(img);
+    lineResult = caliper.run(img);
 
     // 5. 获取检测到的边缘点
-    result.detectedPoints = caliper.getDetectedPoints();
-    auto &detectedPoints = result.detectedPoints;
+    lineResult.detectedPoints = caliper.getDetectedPoints();
+    auto &detectedPoints = lineResult.detectedPoints;
 
     // 6. 可视化
     cv::Mat viz;
@@ -66,12 +66,12 @@ void TestCaliper::testLineCaliper(cv::Mat img,cv::Point caliperStartPoint,cv::Po
     }
 
     // 绘制拟合直线（绿色）
-    if (result.found) {
-        cv::line(viz, result.start_point, result.end_point, cv::Scalar(0, 255, 0), 2, cv::LINE_AA);
+    if (lineResult.found) {
+        cv::line(viz, lineResult.start_point, lineResult.end_point, cv::Scalar(0, 255, 0), 2, cv::LINE_AA);
         qDebug() << "直线检测成功";
         std::cout << "直线检测成功！\n";
-        std::cout << "直线方程: A=" << result.A << ", B=" << result.B << ", C=" << result.C << "\n";
-        std::cout << "起点: " << result.start_point << ", 终点: " << result.end_point << "\n";
+        std::cout << "直线方程: A=" << lineResult.A << ", B=" << lineResult.B << ", C=" << lineResult.C << "\n";
+        std::cout << "起点: " << lineResult.start_point << ", 终点: " << lineResult.end_point << "\n";
     }
     else {
         std::cout << "直线检测失败！\n";
@@ -91,22 +91,24 @@ void TestCaliper::testLineCaliper(cv::Mat img,cv::Point caliperStartPoint,cv::Po
  * 4. 执行边缘检测并获取拟合结果（圆心坐标、半径）
  * 5. 使用 OpenCV 可视化显示检测到的边缘点和拟合圆
  */
-void TestCaliper::testCircleCaliper() {
+void TestCaliper::testCircleCaliper(cv::Mat img,cv::Point center,int radius ) {
     // 1. 生成测试图像（灰色背景上画白色圆形作为检测目标）
     // cv::Mat img(500, 500, CV_8UC1, cv::Scalar(128));
 
-    cv::Mat imgread;
-    imgread = cv::imread("H:\\BaiduNetdiskDownload\\Caliper_tool\\glass_1.jpg");
-    cv::resize(imgread,imgread,cv::Size(800, 600));
-    cv::Mat img;
-    cv::cvtColor(imgread, img, cv::COLOR_BGR2GRAY);
+    // cv::Mat imgread;
+    // imgread = cv::imread("H:\\BaiduNetdiskDownload\\Caliper_tool\\glass_1.jpg");
+    // cv::resize(imgread,imgread,cv::Size(800, 600));
+    // cv::Mat img;
+
+    if(img.channels()==3)
+        cv::cvtColor(img, img, cv::COLOR_BGR2GRAY);
 
 
 
     // cv::circle(img, cv::Point(250, 250), 200, cv::Scalar(255), 3, cv::LINE_AA);
-    cv::Mat noise(img.size(), CV_8UC1);
-    cv::randn(noise, 0, 15);
-    img += noise;
+    // cv::Mat noise(img.size(), CV_8UC1);
+    // cv::randn(noise, 0, 15);
+    // img += noise;
 
     // 2. 设置参数
     CircleCaliper::Params params;
@@ -114,20 +116,22 @@ void TestCaliper::testCircleCaliper() {
     params.side_width = 7;         // 投影宽度（沿径向方向投影范围）
     params.search_len = 30;        // 搜索长度（沿径向搜索边缘的范围）
     params.threshold = 20.0;       // 边缘强度阈值
-    params.polarity = Polarity::POSITIVE; // 极性检测模式
+    params.polarity = Polarity::ALL; // 极性检测模式
 
     // 3. 创建圆形卡尺（指定圆心和半径）
-    cv::Point center(430, 250);
-    int radius = 170;
+    // cv::Point center(430, 250);
+    // int radius = 170;
 
+    qDebug()<<"CircleCaliper:"<<center.x<<center.y<<radius;
     CircleCaliper caliper(center.x, center.y, radius, params);
 
     // 4. 执行检测
-    CircleResult result = caliper.run(img);
+    circleResult = caliper.run(img);
 
     // 5. 获取结果
     auto points = caliper.getDetectedPoints();
-
+    qDebug()<<"圆检测点数量:"<< points.size();
+    return;
     // 6. 可视化
     cv::Mat viz;
     cv::cvtColor(img, viz, cv::COLOR_GRAY2BGR);
@@ -139,17 +143,17 @@ void TestCaliper::testCircleCaliper() {
 
     cv::circle(viz, cv::Point2f(center.x, center.y), radius, cv::Scalar(255, 255, 0), 3);
 
-    if (result.found) {
-        cv::circle(viz, cv::Point2f(result.x, result.y), result.r, cv::Scalar(0, 255, 0), 2);
+    if (circleResult.found) {
+        cv::circle(viz, cv::Point2f(circleResult.x, circleResult.y), circleResult.r, cv::Scalar(0, 255, 0), 2);
         std::cout << "圆形检测成功！\n";
-        std::cout << "圆心: (" << result.x << ", " << result.y << "), 半径: " << result.r << "\n";
+        std::cout << "圆心: (" << circleResult.x << ", " << circleResult.y << "), 半径: " << circleResult.r << "\n";
     }
     else {
         std::cout << "圆形检测失败！\n";
     }
 
-    cv::imshow("Circle Caliper Result", viz);
-    cv::waitKey(0);
+    // cv::imshow("Circle Caliper Result", viz);
+    // cv::waitKey(0);
 }
 
 
