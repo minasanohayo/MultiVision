@@ -33,11 +33,7 @@ class ImageWidget : public QWidget {
 
 public:
     struct PosPoint {
-        // QPoint widgetPoint;
         QPointF imagePoint;
-
-        int imageWidth;
-        int imageheight;
     };
 
     enum class InteractionState {
@@ -60,9 +56,9 @@ public:
         Xe_QtCVUtils::qImgToMat(dispImage, m_cvImage); // 缓存 OpenCV 图像，避免 paintEvent 中重复转换
         update(); // 触发控件重绘
     }
-    void updatePix(QPixmap dispPix)
+    void updatePix(const QPixmap& dispPix)
     {
-        m_pixmap = dispPix.copy();
+        m_pixmap = dispPix;
         QImage img = m_pixmap.toImage();
         Xe_QtCVUtils::qImgToMat(img, m_cvImage); // 缓存 OpenCV 图像
         update();
@@ -72,44 +68,7 @@ public:
         return m_pixmap;
     }
 
-    QPointF imgPoint2wgtPoint(const PosPoint& imgP) const
-    {
-        QPointF wgtPoint;
 
-        int wgt_w = width();
-        int wgt_h = height();
-
-        float scale_w = (float)wgt_w / imgP.imageWidth;
-        float scale_h = (float)wgt_h / imgP.imageheight;
-
-        if (scale_w <= scale_h) {
-            int offset_h = (wgt_h - scale_w * imgP.imageheight) / 2;
-            wgtPoint.setX(scale_w * imgP.imagePoint.x());
-            wgtPoint.setY(scale_w * imgP.imagePoint.y() + offset_h);
-        } else {
-            int offset_w = (wgt_w - scale_h * imgP.imageWidth) / 2;
-            wgtPoint.setX(scale_h * imgP.imagePoint.x() + offset_w);
-            wgtPoint.setY(scale_h * imgP.imagePoint.y());
-        }
-        return wgtPoint;
-    }
-
-    double imgLength2wgtLength(double imgLength) const
-    {
-        int wgt_w = width();
-        int wgt_h = height();
-
-        int img_w = m_pixmap.size().width();
-        int img_h = m_pixmap.size().height();
-        float scale_w = (float)wgt_w / img_w;
-        float scale_h = (float)wgt_h / img_h;
-
-        if (scale_w <= scale_h) {
-            return scale_w * imgLength;
-        } else {
-            return scale_h * imgLength;
-        }
-    }
 
 protected:
     void paintEvent(QPaintEvent* event) override
@@ -161,26 +120,22 @@ protected:
         // 显式状态机：Idle → FirstPointSet → SecondPointSet → Idle
         switch (m_interactionState) {
         case InteractionState::Idle:
-            firstPoint.imageWidth = m_pixmap.size().width();
-            firstPoint.imageheight = m_pixmap.size().height();
-            firstPoint.imagePoint = QPoint(pixmapX, pixmapY);
-            secPoint = PosPoint();
-            currentPoint = PosPoint();
+            firstPoint = QPoint(pixmapX, pixmapY);
+            secPoint = QPoint();
+            currentPoint = QPoint();
             m_interactionState = InteractionState::FirstPointSet;
             break;
 
         case InteractionState::FirstPointSet:
-            secPoint.imageWidth = m_pixmap.size().width();
-            secPoint.imageheight = m_pixmap.size().height();
-            secPoint.imagePoint = QPoint(pixmapX, pixmapY);
-            currentPoint = PosPoint();
+            secPoint = QPoint(pixmapX, pixmapY);
+            currentPoint = QPoint();
             m_interactionState = InteractionState::SecondPointSet;
             break;
 
         case InteractionState::SecondPointSet:
-            firstPoint = PosPoint();
-            secPoint = PosPoint();
-            currentPoint = PosPoint();
+            firstPoint = QPoint();
+            secPoint = QPoint();
+            currentPoint = QPoint();
             m_interactionState = InteractionState::Idle;
             break;
         }
@@ -218,9 +173,9 @@ protected:
         int pixmapX = qBound(0, (int)(displayX * scaleX), m_pixmap.width() - 1);
         int pixmapY = qBound(0, (int)(displayY * scaleY), m_pixmap.height() - 1);
 
-        currentPoint.imageWidth = m_pixmap.size().width();
-        currentPoint.imageheight = m_pixmap.size().height();
-        currentPoint.imagePoint = QPoint(pixmapX, pixmapY);
+        // currentPoint.imageWidth = m_pixmap.size().width();
+        // currentPoint.imageheight = m_pixmap.size().height();
+        currentPoint = QPoint(pixmapX, pixmapY);
 
         updateCurrentPoint(currentPoint);
         update();
@@ -229,8 +184,8 @@ protected:
     void resizeEvent(QResizeEvent* event) override
     {
         // 根据firstPoint、secPoint、currentPoint的imagePoint重新计算widgetPoint
-        auto updateWidgetPoint = [this](PosPoint& point) {
-            if (point.imagePoint != QPoint()) {
+        auto updateWidgetPoint = [this](QPoint& point) {
+            if (point != QPoint()) {
                 const QSize targetSize = m_pixmap.size().scaled(size(), Qt::KeepAspectRatio);
                 const int offsetX = (width() - targetSize.width()) / 2;
                 const int offsetY = (height() - targetSize.height()) / 2;
@@ -238,8 +193,8 @@ protected:
                 double scaleX = (double)targetSize.width() / m_pixmap.width();
                 double scaleY = (double)targetSize.height() / m_pixmap.height();
 
-                int widgetX = static_cast<int>(point.imagePoint.x() * scaleX) + offsetX;
-                int widgetY = static_cast<int>(point.imagePoint.y() * scaleY) + offsetY;
+                int widgetX = static_cast<int>(point.x() * scaleX) + offsetX;
+                int widgetY = static_cast<int>(point.y() * scaleY) + offsetY;
 
                 // point.widgetPoint = QPoint(widgetX, widgetY);
             }
@@ -255,8 +210,8 @@ protected:
 
     }
 signals:
-    void updatePoint(PosPoint, PosPoint);
-    void updateCurrentPoint(PosPoint);
+    void updatePoint(QPoint, QPoint);
+    void updateCurrentPoint(QPoint);
 public:
     auto readPoints() const
     {
@@ -265,10 +220,11 @@ public:
 private:
     QPixmap m_pixmap; // 存储显示的图像
     cv::Mat m_cvImage; // 缓存的 OpenCV 图像，跟随 m_pixmap 更新
-    PosPoint firstPoint;
-    PosPoint secPoint;
 
-    PosPoint currentPoint;
+    QPoint firstPoint;
+    QPoint secPoint;
+
+    QPoint currentPoint;
     InteractionState m_interactionState = InteractionState::Idle;
 
     TestCaliper testCaliper;
@@ -311,27 +267,29 @@ private:
         if (m_interactionState == InteractionState::Idle) return;
 
         if (m_interactionState == InteractionState::SecondPointSet) {
+            if(firstPoint==QPoint() ||secPoint==QPoint() ) return;
             // 已选两个点 → 绘制最终线段 + 卡尺检测
             QPen pen(Qt::red, 2);
             painter.setPen(pen);
 
-            auto startP = imgPoint2wgtPoint(firstPoint);
-            auto endP = imgPoint2wgtPoint(secPoint);
+            auto startP = imagePosToWidgetPos(firstPoint);
+            auto endP = imagePosToWidgetPos(secPoint);
             painter.drawLine(startP, endP);
             qDebug() << "画线:" << startP << endP;
 
             testCaliper.testLineCaliper(m_cvImage,
-                                        cv::Point(firstPoint.imagePoint.x(), firstPoint.imagePoint.y()),
-                                        cv::Point(secPoint.imagePoint.x(), secPoint.imagePoint.y()));
+                                        cv::Point(firstPoint.x(), firstPoint.y()),
+                                        cv::Point(secPoint.x(), secPoint.y()));
 
             paintLineCaliperWithQt(painter, testCaliper.lineResult);
 
         } else {
             // FirstPointSet → 绘制拖拽预览线
+            if(firstPoint==QPoint() ||currentPoint==QPoint() ) return;
             QPen pen(Qt::red, 2);
             painter.setPen(pen);
-            painter.drawLine(imgPoint2wgtPoint(firstPoint),
-                             imgPoint2wgtPoint(currentPoint));
+            painter.drawLine(imagePosToWidgetPos(firstPoint),
+                             imagePosToWidgetPos(currentPoint));
         }
     }
     void drawCircle(QPainter &painter)
@@ -339,28 +297,31 @@ private:
         if (m_interactionState == InteractionState::Idle) return;
 
         if (m_interactionState == InteractionState::SecondPointSet) {
+            if(firstPoint==QPoint() ||secPoint==QPoint() ) return;
             // 已选两个点 → 绘制最终圆 + 卡尺检测
             QPen pen(Qt::red, 2);
             painter.setPen(pen);
 
-            int imgRadius = QLineF(firstPoint.imagePoint, secPoint.imagePoint).length();
-            int wgtRadius = QLineF(imgPoint2wgtPoint(firstPoint),
-                                   imgPoint2wgtPoint(secPoint)).length();
-            painter.drawEllipse(imgPoint2wgtPoint(firstPoint), wgtRadius, wgtRadius);
+            int imgRadius = QLineF(firstPoint, secPoint).length();
+            int wgtRadius = QLineF(imagePosToWidgetPos(firstPoint),
+                                   imagePosToWidgetPos(secPoint)).length();
+            painter.drawEllipse(imagePosToWidgetPos(firstPoint), wgtRadius, wgtRadius);
 
-            qDebug() << "卡尺圆心和半径：" << firstPoint.imagePoint.x() << firstPoint.imagePoint.y() << imgRadius;
+            qDebug() << "卡尺圆心和半径：" << firstPoint.x() << firstPoint.y() << imgRadius;
             testCaliper.testCircleCaliper(m_cvImage,
-                                          cv::Point(firstPoint.imagePoint.x(), firstPoint.imagePoint.y()),
+                                          cv::Point(firstPoint.x(), firstPoint.y()),
                                           imgRadius);
+
             paintCircleCaliperWithQt(painter, testCaliper.circleResult);
 
         } else {
             // FirstPointSet → 绘制拖拽预览圆
+            if(firstPoint==QPoint() ||currentPoint==QPoint() ) return;
             QPen pen(Qt::red, 2);
             painter.setPen(pen);
-            int radius = QLineF(imgPoint2wgtPoint(firstPoint),
-                                imgPoint2wgtPoint(currentPoint)).length();
-            painter.drawEllipse(imgPoint2wgtPoint(firstPoint), radius, radius);
+            int radius = QLineF(imagePosToWidgetPos(firstPoint),
+                                imagePosToWidgetPos(currentPoint)).length();
+            painter.drawEllipse(imagePosToWidgetPos(firstPoint), radius, radius);
         }
     }
 
@@ -394,7 +355,7 @@ private:
 
 
         // 绘制检测点（红色十字）
-        qDebug() << "检测点数量:"<<detectedPoints.size();
+        qDebug() << "线检测点数量:"<<detectedPoints.size();
 
 
 
@@ -403,9 +364,7 @@ private:
 
             drawCross(
                 painter,
-                imgPoint2wgtPoint(PosPoint{pf,
-                                                    m_pixmap.size().width(),
-                                                    m_pixmap.size().height()}),
+                imagePosToWidgetPos(pf.toPoint()),
                 10
                 );
         }
@@ -421,12 +380,8 @@ private:
 
 
             painter.drawLine(
-                imgPoint2wgtPoint(PosPoint{QPointF(result.start_point.x,result.start_point.y),
-                                                    m_pixmap.size().width(),
-                                                    m_pixmap.size().height()}),
-                imgPoint2wgtPoint(PosPoint{QPointF(result.end_point.x,result.end_point.y),
-                                                    m_pixmap.size().width(),
-                                                    m_pixmap.size().height()})
+                imagePosToWidgetPos(QPointF(result.start_point.x,result.start_point.y).toPoint()),
+                imagePosToWidgetPos(QPointF(result.end_point.x,result.end_point.y).toPoint())
                 );
 
             qDebug() << "直线检测成功";
@@ -443,7 +398,7 @@ private:
 
     void paintCircleCaliperWithQt(QPainter & painter,CircleResult &result) {
         // 5. 获取结果
-        auto &detectedPoints = result.detectedPoints;
+        auto detectedPoints = result.detectedPoints;
 
         // 6. 可视化
         QPen pen(Qt::red);
@@ -451,30 +406,27 @@ private:
 
         painter.setPen(pen);
 
-
-
         // 绘制检测点（红色十字）
         for (auto& pt : detectedPoints) {
             QPointF pf = QPointF(pt.x,pt.y);
             drawCross(
                 painter,
-                imgPoint2wgtPoint(PosPoint{pf,
-                                                    m_pixmap.size().width(),
-                                                    m_pixmap.size().height()}),
+                imagePosToWidgetPos(pf.toPoint()),
                 10
                 );
         }
 
-
+        pen.setColor(Qt::blue);
+        pen.setWidth(2);
+        painter.setPen(pen);
+        double scale;
+        scale = qMin((float)this->width()/m_pixmap.width(),(float)this->height()/m_pixmap.height());
+        qDebug()<<"scale"<<scale;
         if (result.found) {
-            painter.drawEllipse(imgPoint2wgtPoint(
-                                                  PosPoint{QPointF(result.x, result.y),
-                                                           m_pixmap.size().width(),
-                                                           m_pixmap.size().height()}),
-                                imgLength2wgtLength(result.r),
-                                imgLength2wgtLength(result.r));
+            QPointF center = imagePosToWidgetPos(QPointF(result.x, result.y));
+            painter.drawEllipse(center,scale*result.r,scale*result.r);
             qDebug() << "圆形检测成功！";
-            qDebug() << "圆心: (" << result.x << ", " << result.y << "), 半径: " << result.r ;
+            qDebug() << "圆心: (" << result.x << ", " << result.y << "), 半径: " << scale*result.r ;
         }
         else {
             qDebug() << "圆形检测失败！";

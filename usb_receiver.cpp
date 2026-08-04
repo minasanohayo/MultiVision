@@ -57,14 +57,14 @@ USB_Receiver::USB_Receiver(QWidget* parent)
         };
     });
 
-    connect(ui->imageWidget,&ImageWidget::updatePoint,this, [this](ImageWidget::PosPoint first, ImageWidget::PosPoint sec) {
-        qDebug()<<first.imagePoint
-                <<sec.imagePoint;
+    connect(ui->imageWidget,&ImageWidget::updatePoint,this, [this](QPoint first, QPoint sec) {
+        qDebug()<<first
+                <<sec;
     });
 
-    connect(ui->imageWidget,&ImageWidget::updateCurrentPoint,this, [this](ImageWidget::PosPoint point) {
+    connect(ui->imageWidget,&ImageWidget::updateCurrentPoint,this, [this](QPoint point) {
 
-        QString str = QString("%1,%2").arg(point.imagePoint.x()).arg(point.imagePoint.y());
+        QString str = QString("%1,%2").arg(point.x()).arg(point.y());
 
         statusBar()->showMessage(str);
 

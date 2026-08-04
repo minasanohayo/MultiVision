@@ -21,7 +21,7 @@ cv::Ptr<cv::freetype::FreeType2> ft2;
 std::string font_path = "D:/JetBrainsMono-Regular.ttf";
 static std::vector<int> IMAGEASCII_LUT(255);
 
-UtilsStatus qImgToMat(QByteArray& input, cv::Mat& output, int flags)
+UtilsStatus qImgToMat(const QByteArray& input, cv::Mat& output, int flags)
 {
     std::vector<uchar> buffer(input.begin(), input.end());
     output = cv::imdecode(buffer, flags);
@@ -30,7 +30,7 @@ UtilsStatus qImgToMat(QByteArray& input, cv::Mat& output, int flags)
     return Xe_QtCVUtils::Success;
 }
 
-UtilsStatus qImgToMat(QImage& input, cv::Mat& output)
+UtilsStatus qImgToMat(const QImage& input, cv::Mat& output)
 {
     if (input.format() != QImage::Format_RGB888 && input.format() != QImage::Format_ARGB32 && input.format() != QImage::Format_RGB32) {
         qDebug() << input.format() << "..Xe_QtCVUtils: Unsupported QImage format!";
@@ -39,16 +39,16 @@ UtilsStatus qImgToMat(QImage& input, cv::Mat& output)
 
     if (input.format() == QImage::Format_RGB888) {
 
-        output = cv::Mat(input.height(), input.width(), CV_8UC3, const_cast<uchar*>(input.bits()), input.bytesPerLine());
-        cv::cvtColor(output, output, cv::COLOR_RGB2BGR);
+        cv::Mat tmp = cv::Mat(input.height(), input.width(), CV_8UC3, const_cast<uchar*>(input.bits()), input.bytesPerLine());
+        cv::cvtColor(tmp, output, cv::COLOR_RGB2BGR);
 
     } else if (input.format() == QImage::Format_ARGB32) {
-        output = cv::Mat(input.height(), input.width(), CV_8UC4, const_cast<uchar*>(input.bits()), input.bytesPerLine());
-        cv::cvtColor(output, output, cv::COLOR_BGRA2BGR);
+        cv::Mat tmp = cv::Mat(input.height(), input.width(), CV_8UC4, const_cast<uchar*>(input.bits()), input.bytesPerLine());
+        cv::cvtColor(tmp, output, cv::COLOR_BGRA2BGR);
 
     } else if (input.format() == QImage::Format_RGB32) {
-        output = cv::Mat(input.height(), input.width(), CV_8UC4, const_cast<uchar*>(input.bits()), input.bytesPerLine());
-        cv::cvtColor(output, output, cv::COLOR_BGRA2BGR);
+        cv::Mat tmp = cv::Mat(input.height(), input.width(), CV_8UC4, const_cast<uchar*>(input.bits()), input.bytesPerLine());
+        cv::cvtColor(tmp, output, cv::COLOR_BGRA2BGR);
     }
 
     if (output.empty())

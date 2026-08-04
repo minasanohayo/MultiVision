@@ -16,8 +16,8 @@ enum UtilsStatus {
     InvalidInput = -2, // 输入无效
     UnsupportedFormat = -3 // 不支持的格式
 };
-UtilsStatus qImgToMat(QByteArray& input, cv::Mat& output, int flags);
-UtilsStatus qImgToMat(QImage& input, cv::Mat& output);
+UtilsStatus qImgToMat(const QByteArray &input, cv::Mat& output, int flags);
+UtilsStatus qImgToMat(const QImage &input, cv::Mat& output);
 
 UtilsStatus matToQImg(cv::Mat& input, QByteArray& output, QImage::Format = QImage::Format_RGB888);
 UtilsStatus matToQImg(cv::Mat& input, QImage& output, QImage::Format = QImage::Format_RGB888);

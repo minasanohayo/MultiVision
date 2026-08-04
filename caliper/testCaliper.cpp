@@ -18,8 +18,17 @@ void TestCaliper::testLineCaliper(cv::Mat img,cv::Point caliperStartPoint,cv::Po
     // imgread = cv::imread("H:\\BaiduNetdiskDownload\\Caliper_tool\\cst_2.bmp");
     // cv::resize(imgread,imgread,cv::Size(800, 600));
     // cv::Mat img;
-    if(img.channels()==3)
+    if(img.empty()) {
+        qDebug()<<"检测图像空";
+        return;
+    }
+    if(img.channels()==3) {
+        qDebug()<<"cvtColor....";
+        qDebug()<<img.size().width<<img.size().height;
         cv::cvtColor(img, img, cv::COLOR_BGR2GRAY);
+        qDebug()<<"OK...cvtColor";
+
+    }
 
 
 
@@ -129,15 +138,16 @@ void TestCaliper::testCircleCaliper(cv::Mat img,cv::Point center,int radius ) {
     circleResult = caliper.run(img);
 
     // 5. 获取结果
-    auto points = caliper.getDetectedPoints();
-    qDebug()<<"圆检测点数量:"<< points.size();
+    circleResult.detectedPoints = caliper.getDetectedPoints();
+    qDebug()<<"圆检测点数量:"<< circleResult.detectedPoints.size();
+
     return;
     // 6. 可视化
     cv::Mat viz;
     cv::cvtColor(img, viz, cv::COLOR_GRAY2BGR);
 
     // 绘制检测点（红色十字）
-    for (auto& pt : points) {
+    for (auto& pt : lineResult.detectedPoints) {
         cv::drawMarker(viz, pt, cv::Scalar(0, 0, 255), cv::MARKER_CROSS, 5, 1);
     }
 

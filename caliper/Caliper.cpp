@@ -163,7 +163,6 @@ bool CaliperBase::detectSingleEdge(const cv::Mat& gray_image, cv::Point2f center
  */
 CircleResult CircleCaliper::run(const cv::Mat& image, cv::Mat visualize) {
 
-    qDebug()<<"run:";
     if (params_.num_calipers <= 0) return { 0, 0, 0, false };
 
     cv::Mat gray;
