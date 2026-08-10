@@ -45,7 +45,11 @@ struct ImageProcessParams {
 
 class ImageProcessor {
 public:
+    // 契约：src 的缓冲归 process 所有，内部会覆盖/搬移，调用方传完就不再读它
     cv::Mat process(cv::Mat src, const ImageProcessParams& params);
+
+private:
+    cv::Mat m_scratch; // 双缓冲轮换的备用缓冲，跨帧复用，避免每帧分配
 };
 
 #endif // IMAGEPROCESSOR_H

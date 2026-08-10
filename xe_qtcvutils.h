@@ -23,14 +23,15 @@ UtilsStatus matToQImg(cv::Mat& input, QByteArray& output, QImage::Format = QImag
 UtilsStatus matToQImg(cv::Mat& input, QImage& output, QImage::Format = QImage::Format_RGB888);
 UtilsStatus matToGray(cv::Mat& input, QImage& output);
 // filter
-UtilsStatus filterAveraging(cv::Mat& src, cv::Mat& dst, unsigned int kernel = 5);
-UtilsStatus filterGaussian(cv::Mat& src, cv::Mat& dst, unsigned int kernel = 5, float sigma = 1.5);
-UtilsStatus filterBilateral(cv::Mat& src, cv::Mat& dst, int d = 8, double sigmaColor = 75.0, double sigmaSpace = 75.0);
+// 约定：src 只读，结果写入 dst（dst 缓冲由调用方持有，OpenCV 会跨调用复用缓冲）
+void filterAveraging(const cv::Mat& src, cv::Mat& dst, unsigned int kernel = 5);
+void filterGaussian(const cv::Mat& src, cv::Mat& dst, unsigned int kernel = 5, double sigma = 1.5);
+void filterBilateral(const cv::Mat& src, cv::Mat& dst, int d = 8, double sigmaColor = 75.0, double sigmaSpace = 75.0);
 
 // edge detect
-UtilsStatus edgeSobel(cv::Mat& src, cv::Mat& dst, unsigned int kernel = 5);
-UtilsStatus edgeCanny(cv::Mat& src, cv::Mat& dst, double threshold1, double threshold2, int apertureSize = 3);
-UtilsStatus edgeLaplacian(cv::Mat& src, cv::Mat& dst, unsigned int kernel = 5);
+void edgeSobel(const cv::Mat& src, cv::Mat& dst, unsigned int kernel = 5);
+void edgeCanny(const cv::Mat& src, cv::Mat& dst, double threshold1, double threshold2, int apertureSize = 3);
+void edgeLaplacian(const cv::Mat& src, cv::Mat& dst, unsigned int kernel = 5);
 
 // mat转字符画
 UtilsStatus characterDraw(cv::Mat& src, char* dst);
@@ -73,7 +74,8 @@ void drawTextWithAsciiTable(cv::Ptr<cv::freetype::FreeType2> ft2,
 #endif
 
 QString vectorToQString(const std::vector<std::vector<QChar>>& data);
-UtilsStatus histogramStretching(cv::Mat& src, cv::Mat& dst, int threshold1, int threshold2);
+// 直方图拉伸
+void histogramStretching(const cv::Mat& src, cv::Mat& dst, int threshold1, int threshold2);
 
 int __classification(const cv::Mat& canny_edges);
 };

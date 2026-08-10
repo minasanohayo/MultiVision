@@ -86,44 +86,40 @@ UtilsStatus matToGray(cv::Mat& input, QImage& output)
     return Success;
 }
 
-UtilsStatus filterAveraging(cv::Mat& src, cv::Mat& dst, unsigned int kernel)
+void filterAveraging(const cv::Mat& src, cv::Mat& dst, unsigned int kernel)
 {
     cv::Size kernelSize(kernel, kernel);
     cv::blur(src, dst, kernelSize);
-    return Success;
 }
 
-UtilsStatus filterGaussian(cv::Mat& src, cv::Mat& dst, unsigned int kernel, float sigma)
+void filterGaussian(const cv::Mat& src, cv::Mat& dst, unsigned int kernel, double sigma)
 {
     cv::Size kernelSize(kernel, kernel);
     cv::GaussianBlur(src, dst, kernelSize, sigma);
-    return Success;
 }
 // 双边滤波
-UtilsStatus filterBilateral(cv::Mat& src, cv::Mat& dst, int d, double sigmaColor, double sigmaSpace)
+void filterBilateral(const cv::Mat& src, cv::Mat& dst, int d, double sigmaColor, double sigmaSpace)
 {
     cv::bilateralFilter(src, dst, d, sigmaColor, sigmaSpace);
-
-    return Success;
 }
 
-UtilsStatus edgeSobel(cv::Mat& src, cv::Mat& dst, unsigned int kernel)
+void edgeSobel(const cv::Mat& src, cv::Mat& dst, unsigned int kernel)
 {
     cv::Mat sobelX, sobelY;
     cv::Mat gray;
 
     if (src.channels() == 3)
-        cv::cvtColor(src,gray,cv::COLOR_BGR2GRAY);
+        cv::cvtColor(src, gray, cv::COLOR_BGR2GRAY);
     else
         gray = src;
 
-    cv::Sobel(gray,sobelX,CV_32F,1,0);
-    cv::Sobel(gray,sobelY,CV_32F,0,1);
+    cv::Sobel(gray, sobelX, CV_32F, 1, 0);
+    cv::Sobel(gray, sobelY, CV_32F, 0, 1);
 
     cv::Mat magnitude;
 
     // magnitude = √(X^2 + Y^2)
-    cv::magnitude(sobelX,sobelY,magnitude);
+    cv::magnitude(sobelX, sobelY, magnitude);
 
     /*
      * convertTo
@@ -131,8 +127,7 @@ UtilsStatus edgeSobel(cv::Mat& src, cv::Mat& dst, unsigned int kernel)
         正值：相反方向的亮度变化
      *
     */
-    magnitude.convertTo(dst,CV_8U);
-
+    magnitude.convertTo(dst, CV_8U);
 
     cv::Mat sharp;
 
@@ -144,25 +139,20 @@ UtilsStatus edgeSobel(cv::Mat& src, cv::Mat& dst, unsigned int kernel)
         0,
         dst
         );
-
-    return Success;
 }
 
-UtilsStatus edgeLaplacian(cv::Mat &src, cv::Mat &dst, unsigned int kernel)
+void edgeLaplacian(const cv::Mat& src, cv::Mat& dst, unsigned int kernel)
 {
     cv::Mat lap;
-    cv::Laplacian(src, lap, CV_64F,kernel);
+    cv::Laplacian(src, lap, CV_64F, kernel);
     //结果转换成 8 位无符号图像 (CV_8U)。
     cv::convertScaleAbs(lap, dst);
-
-    return UtilsStatus::Success;
 }
 
 
-UtilsStatus edgeCanny(cv::Mat& src, cv::Mat& dst, double threshold1, double threshold2, int apertureSize)
+void edgeCanny(const cv::Mat& src, cv::Mat& dst, double threshold1, double threshold2, int apertureSize)
 {
     cv::Canny(src, dst, threshold1, threshold2, apertureSize);
-    return Success;
 }
 
 UtilsStatus characterDraw(cv::Mat& src, char* dst)
@@ -245,31 +235,33 @@ UtilsStatus hist_Threshold(cv::Mat& Hist, int Thresh1, int Thresh2)
     return Success;
 }
 // 直方图拉伸
-UtilsStatus histogramStretching(cv::Mat& src, cv::Mat& dst, int threshold1, int threshold2)
+void histogramStretching(const cv::Mat& src, cv::Mat& dst, int threshold1, int threshold2)
 {
+    // 输入非法时输出空 Mat，由调用方判断
+    if (src.type() != CV_8UC1 || threshold1 > threshold2) {
+        dst.release();
+        return;
+    }
 
-    if (src.type() != CV_8UC1)
-        return InvalidInput;
-    if (threshold1 > threshold2)
-        return InvalidInput;
-    cv::Mat&& _src = std::move(src);
+    dst.create(src.size(), src.type());
 
     // 遍历每个像素进行拉伸
-    for (int i = 0; i < _src.rows; ++i) {
-        for (int j = 0; j < _src.cols; ++j) {
-            uchar pixel = _src.at<uchar>(i, j);
+    for (int i = 0; i < src.rows; ++i) {
+        const uchar* srow = src.ptr<uchar>(i);
+        uchar* drow = dst.ptr<uchar>(i);
+        for (int j = 0; j < src.cols; ++j) {
+            uchar pixel = srow[j];
 
             if (pixel >= threshold1 && pixel <= threshold2) {
                 // 按公式拉伸到新范围
-                dst.at<uchar>(i, j) = cv::saturate_cast<uchar>(
+                drow[j] = cv::saturate_cast<uchar>(
                     (pixel - threshold1) * (255 - 0) / (threshold2 - threshold1));
             } else {
                 // 超出原范围的像素直接设置为 0 或其他值
-                dst.at<uchar>(i, j) = 0;
+                drow[j] = 0;
             }
         }
     }
-    return Success;
 }
 UtilsStatus initASCIITable()
 {

@@ -365,7 +365,7 @@ void MainWindow::processes(cv::Mat& mat)
     } else {
         // qDebug() << "ui->openGLWidget->isInit NO!";
     }
-    // ***************OPENGL END**************************************
+    // ***************IMAGEWIDGET START**************************************
     mat_processEnd = mat.clone();
     QImage disp;
     int ret = Xe_QtCVUtils::matToQImg(mat, disp); // Mat ..->..QImage
