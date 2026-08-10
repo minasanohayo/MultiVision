@@ -1,8 +1,10 @@
 #ifndef USB_RECEIVER_H
 #define USB_RECEIVER_H
 #include "detectprocess.h"
+#include "imageprocessor.h"
 #include "mcv.h"
 #include "player/player.h"
+#include "serialframeparser.h"
 #include "sudokuwidget.h"
 #include "xe_qtcvutils.h"
 #include "xeimage.h"
@@ -19,16 +21,16 @@
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
-class USB_Receiver;
+class MainWindow;
 }
 QT_END_NAMESPACE
 
-class USB_Receiver : public QMainWindow {
+class MainWindow : public QMainWindow {
     Q_OBJECT
 
 public:
-    USB_Receiver(QWidget* parent = nullptr);
-    ~USB_Receiver();
+    MainWindow(QWidget* parent = nullptr);
+    ~MainWindow();
     void processes(cv::Mat& mat);
 
 public slots:
@@ -127,12 +129,12 @@ private slots:
     void on_LaplacianButton_clicked();
 
 private:
-    Ui::USB_Receiver* ui;
+    Ui::MainWindow* ui;
     void updatePortList(); // 更新com口列表
     void updateCurrentPortInfo(QString description, QString manufacturer);
     void initFontsList();
     QSerialPort* serialPort;
-    QByteArray jpegDataBuffer; //  JPEG
+    SerialFrameParser m_frameParser; // 串口 JPEG 流拆包
 
     void updateImage(QImage& img);
     QDateTime currentDateTime = QDateTime::currentDateTime();
@@ -159,6 +161,7 @@ private:
     cv::Mat m_templ;
     cv::Mat m_templ_gray;
 
+    ImageProcessor m_processor;
     cv::Mat mat_processBegin;
     cv::Mat mat_processEnd;
 

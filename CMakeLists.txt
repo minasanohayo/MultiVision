@@ -41,6 +41,7 @@ set(OpenCV_LIBS
 # ============================================================
 if(MSVC)
     add_compile_options(/wd4100)
+    add_compile_options(/utf-8)
 elseif(MINGW)
     # MinGW 配置（待完善）
     add_compile_options(-Wno-unused-parameter)
@@ -84,17 +85,19 @@ endif()
 set(SOURCES
     detectprocess.cpp
     glwidget.cpp
+    imageprocessor.cpp
     imagewidget.cpp
     imagewidget_2.cpp
     main.cpp
+    mainwindow.cpp
     mcv.cpp
     player/avpacketqueue.cpp
     player/decodethread.cpp
     player/demuxthread.cpp
     player/player.cpp
     player/qaudioplayer.cpp
+    serialframeparser.cpp
     sudokuwidget.cpp
-    usb_receiver.cpp
     xe_qtcvutils.cpp
     xeimage.cpp
 
@@ -105,8 +108,10 @@ set(SOURCES
 set(HEADERS
     detectprocess.h
     glwidget.h
+    imageprocessor.h
     imagewidget.h
     imagewidget_2.h
+    mainwindow.h
     mcv.h
     player/avpacketqueue.h
     player/decodethread.h
@@ -115,8 +120,8 @@ set(HEADERS
     player/qaudioplayer.h
     player/queue.h
     player/thread.h
+    serialframeparser.h
     sudokuwidget.h
-    usb_receiver.h
     xe_qtcvutils.h
     xeimage.h
 
@@ -126,8 +131,8 @@ set(HEADERS
 set(FORMS
     imagewidget.ui
     imagewidget_2.ui
+    mainwindow.ui
     sudokuwidget.ui
-    usb_receiver.ui
 )
 
 set(RESOURCES

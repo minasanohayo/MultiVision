@@ -1,6 +1,6 @@
-#include "usb_receiver.h"
+#include "mainwindow.h"
 // #include "ft2build.h"
-#include "ui_usb_receiver.h"
+#include "ui_mainwindow.h"
 #include "xe_qtcvutils.h"
 #include <QMessageBox>
 #include <QRandomGenerator>
@@ -19,9 +19,9 @@
 #include <opencv_modules.hpp>
 
 using namespace cv;
-USB_Receiver::USB_Receiver(QWidget* parent)
+MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent)
-    , ui(new Ui::USB_Receiver)
+    , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
 
@@ -32,12 +32,12 @@ USB_Receiver::USB_Receiver(QWidget* parent)
     uvcTimer = new QTimer(this); // UVC 刷新帧
 
     xm_image = new XeImage();
-    connect(tickTimer, &QTimer::timeout, this, &USB_Receiver::on_tickTimeout);
+    connect(tickTimer, &QTimer::timeout, this, &MainWindow::on_tickTimeout);
 
-    connect(serialPort, &QSerialPort::readyRead, this, &USB_Receiver::onPortReadyRead);
-    connect(serialPort, &QSerialPort::errorOccurred, this, &USB_Receiver::onError);
+    connect(serialPort, &QSerialPort::readyRead, this, &MainWindow::onPortReadyRead);
+    connect(serialPort, &QSerialPort::errorOccurred, this, &MainWindow::onError);
 
-    connect(xm_image, &XeImage::imageUpdated, this, qOverload<>(&USB_Receiver::processes));
+    connect(xm_image, &XeImage::imageUpdated, this, qOverload<>(&MainWindow::processes));
 
     connect(&m_player, &Player::playerInitReady, this, [&](int w, int h) { ui->openGLWidget->init_texture(w, h); });
 
@@ -150,7 +150,7 @@ USB_Receiver::USB_Receiver(QWidget* parent)
 
 #endif
 }
-USB_Receiver::~USB_Receiver()
+MainWindow::~MainWindow()
 {
 
     m_settings.setValue("thresholdScrollBar", ui->thresholdScrollBar->value());
@@ -162,7 +162,7 @@ USB_Receiver::~USB_Receiver()
     delete ui;
 }
 
-void USB_Receiver::on_refreshPortsButton_clicked()
+void MainWindow::on_refreshPortsButton_clicked()
 {
     updatePortList();
 }
@@ -171,7 +171,7 @@ void USB_Receiver::on_refreshPortsButton_clicked()
  * 更新可选端口列表
  * 如果当前的端口在更新后依然存在，则继续选中
  */
-void USB_Receiver::updatePortList()
+void MainWindow::updatePortList()
 {
     /*
      *  portInfo.portName()
@@ -195,7 +195,7 @@ void USB_Receiver::updatePortList()
         ui->portComboBox->setCurrentText(currentPort);
 }
 
-void USB_Receiver::on_connectButton_clicked()
+void MainWindow::on_connectButton_clicked()
 {
     if (ui->portComboBox->isEnabled()) {
         // 尝试连接
@@ -221,13 +221,13 @@ void USB_Receiver::on_connectButton_clicked()
     }
 }
 
-void USB_Receiver::updateCurrentPortInfo(QString description, QString manufacturer)
+void MainWindow::updateCurrentPortInfo(QString description, QString manufacturer)
 {
     ui->label_Description->setText(description);
     ui->label_Manufacturer->setText(manufacturer);
 }
 
-void USB_Receiver::initFontsList()
+void MainWindow::initFontsList()
 {
 
     QString exeDir = QCoreApplication::applicationDirPath();
@@ -257,7 +257,7 @@ void USB_Receiver::initFontsList()
     }
 }
 
-void USB_Receiver::processes()
+void MainWindow::processes()
 {
     if (xm_image->isNull())
         return;
@@ -269,96 +269,12 @@ void USB_Receiver::processes()
     processes(mat);
 }
 
-void USB_Receiver::processes(cv::Mat& mat)
+void MainWindow::processes(cv::Mat& mat)
 {
     mat_processBegin = mat.clone();
 
-    int _W = mat.size().width; // 768
-    int _H = mat.size().height; // 576
-    int _DIMS = mat.dims; // 2
-    auto _TYPE = mat.type(); // 16
-
-    // 这个要来干啥的忘了。不过尺寸是奇数的话 to 420 会出错
-    // cv::Mat yuvMat;
-    // cv::cvtColor(mat, yuvMat, cv::COLOR_BGR2YUV_I420); // 不关闭优化的话会出错
-
-    // ----begin with mat----
-
-    if (ui->blurButton->isChecked()) {
-
-        Xe_QtCVUtils::filterAveraging(mat, mat, ui->blurKernelBox->value());
-        // qDebug() << "averagingFilter success!";
-    }
-
-    if (ui->gaussianButton->isChecked()) {
-
-        Xe_QtCVUtils::filterGaussian(mat, mat, ui->gaussianKernelSpinBox->value(), ui->gaussianScrollBar->value() / 10);
-
-        // qDebug() << "gaussianFilter success!";
-    }
-
-    if (ui->bilateralButton->isChecked()) {
-
-        // 必须为 CV_8UC1 或 CV_8UC3
-        // qDebug() << mat.type() == cv::Formatted;
-        // 双边滤波器不允许原地修改
-        cv::Mat tmp = (mat);
-
-        Xe_QtCVUtils::filterBilateral(tmp, mat,
-            ui->bilateralDScrollBar->value(),
-            ui->bilateralSCScrollBar->value(),
-            ui->bilateralSSScrollBar->value());
-        // qDebug() << "bilateralFilter success!";
-    }
-    if (ui->sobelButton->isChecked()) {
-        cv::Mat tmp = (mat);
-
-        Xe_QtCVUtils::edgeSobel(tmp, mat, 5);
-
-        //        qDebug() << "sobel sucess : " << mat.size().height
-        //                 << "*" << mat.size().width
-        //                 << "*" << mat.channels();
-
-        // cv::imshow("sobel", mat);
-    }
-
-    if (ui->LaplacianButton->isChecked()) {
-        cv::Mat tmp = (mat);
-         Xe_QtCVUtils::edgeLaplacian(tmp, mat, 5);
-    }
-
-    // 灰度图/阈值分割
-    if (ui->grayButton->isChecked()) {
-        cv::cvtColor(mat, mat, cv::COLOR_BGR2GRAY);
-        if (ui->histButton->isChecked())
-            Xe_QtCVUtils::hist(mat,
-                ui->thresholdScrollBar->value(),
-                ui->thresholdScrollBar_2->value());
-    }
-
-    if (ui->thresholdButton->isChecked()) {
-        Xe_QtCVUtils::histogramStretching(mat, mat, ui->thresholdScrollBar->value(), ui->thresholdScrollBar_2->value());
-    }
-    // canny分割
-    if (ui->cannyButton->isChecked() && !ui->packageDetect->isChecked()) {
-        cv::Mat tmp = (mat);
-        Xe_QtCVUtils::edgeCanny(tmp, mat,
-            ui->cannyThreshold1ScrollBar->value(),
-            ui->cannyThreshold2ScrollBar->value());
-        if (mat.empty())
-            std::cerr << "canny fail";
-        else {
-            //            qDebug() << "canny sucess : " << mat.size().height
-            //                     << "*" << mat.size().width
-            //                     << "*" << mat.channels();
-
-            // cv::imshow("canny", mat);
-
-            // qDebug() << "符合条件的: " << Xe_QtCVUtils::__classification(mat);
-        }
-    }
-    // --------------------------------------
-    else if (ui->packageDetect->isChecked()) {
+    // 打包检测：终端处理，输出直接显示后返回
+    if (ui->packageDetect->isChecked()) {
         cv::Mat _dst;
         m_cv.packageDetect(mat, _dst,
             ui->cannyThreshold1ScrollBar->value(),
@@ -370,10 +286,31 @@ void USB_Receiver::processes(cv::Mat& mat)
 
         ui->imageWidget->updatePix(_disp);
         return;
-        // --------------------------------------
     }
-    if (ui->radioButton->isChecked())
-        cv::bitwise_not(mat, mat);
+
+    ImageProcessParams p;
+    p.blurEnabled = ui->blurButton->isChecked();
+    p.blurKernel = ui->blurKernelBox->value();
+    p.gaussianEnabled = ui->gaussianButton->isChecked();
+    p.gaussianKernel = ui->gaussianKernelSpinBox->value();
+    p.gaussianSigma = ui->gaussianScrollBar->value() / 10; // 保持原有 int 除法语义
+    p.bilateralEnabled = ui->bilateralButton->isChecked();
+    p.bilateralD = ui->bilateralDScrollBar->value();
+    p.bilateralSigmaColor = ui->bilateralSCScrollBar->value();
+    p.bilateralSigmaSpace = ui->bilateralSSScrollBar->value();
+    p.sobelEnabled = ui->sobelButton->isChecked();
+    p.laplacianEnabled = ui->LaplacianButton->isChecked();
+    p.grayEnabled = ui->grayButton->isChecked();
+    p.histEnabled = ui->histButton->isChecked();
+    p.thresholdLow = ui->thresholdScrollBar->value();
+    p.thresholdHigh = ui->thresholdScrollBar_2->value();
+    p.thresholdStretchEnabled = ui->thresholdButton->isChecked();
+    p.cannyEnabled = ui->cannyButton->isChecked();
+    p.cannyThreshold1 = ui->cannyThreshold1ScrollBar->value();
+    p.cannyThreshold2 = ui->cannyThreshold2ScrollBar->value();
+    p.invertEnabled = ui->radioButton->isChecked();
+
+    mat = m_processor.process(mat, p);
 
     //  字符画
     QElapsedTimer _ascii_start;
@@ -436,14 +373,14 @@ void USB_Receiver::processes(cv::Mat& mat)
     ui->imageWidget->updatePix(disp);
 }
 
-void USB_Receiver::updateImage(QImage& img)
+void MainWindow::updateImage(QImage& img)
 {
     if (!img.isNull()) {
         xm_image->update(img);
     }
 }
 
-void USB_Receiver::dropEvent(QDropEvent* event)
+void MainWindow::dropEvent(QDropEvent* event)
 {
     event->acceptProposedAction();
 
@@ -477,84 +414,48 @@ void USB_Receiver::dropEvent(QDropEvent* event)
     event->accept();
 }
 
-void USB_Receiver::dragEnterEvent(QDragEnterEvent* event)
+void MainWindow::dragEnterEvent(QDragEnterEvent* event)
 {
     event->accept();
 }
 // 拖动并离开窗口
-void USB_Receiver::dragLeaveEvent(QDragLeaveEvent* event)
+void MainWindow::dragLeaveEvent(QDragLeaveEvent* event)
 {
     event->accept();
 }
 /*
  * 读取串口传来的信息并解码为jpeg图像
- * 开头为FFD8FF
- * 结尾为FFD9
+ * 帧拆包交给 SerialFrameParser（状态机，支持帧头帧尾跨 chunk 分裂）
  */
-void USB_Receiver::onPortReadyRead()
+void MainWindow::onPortReadyRead()
 {
+    const QByteArray data = serialPort->readAll();
+    const QList<QByteArray> frames = m_frameParser.feed(data);
 
-    QByteArray data = serialPort->readAll();
-
-    // ui->plainTextEdit->appendPlainText(QString::number(data.size()));
-
-    if (data.contains(QByteArray::fromHex("FFD8FF"))) {
-        // 如果发现开始标志，清空缓存并加入新数据
-        jpegFrameTime.start();
-        jpegDataBuffer.clear();
-        jpegDataBuffer.append(data);
-        statusBar()->showMessage("find \" FFD8FF \"");
-
-    } else if (!jpegDataBuffer.isEmpty()) {
-        jpegDataBuffer.append(data); // 如果缓存不为空，但没有发现开始标志，继续追加数据
-    }
-
-    int endPos = data.indexOf(QByteArray::fromHex("FFD9"));
-    if (endPos != -1) {
-        // 只保留结束标志之前的数据
-        QByteArray completeData = jpegDataBuffer + data.left(endPos + 2);
-        statusBar()->showMessage("find \" FFD9 \"");
-
-        // 调用渲染函数显示完整 JPEG 数据
-        if (completeData.size() > 1000) {
-            // qDebug() << "time:" << jpegFrameTime.elapsed();
-            // qDebug() << "size:" << completeData.size();
-            // qDebug() << "speed:" << 1000 * (completeData.size() / 1024) / (jpegFrameTime.elapsed());
-            bytesSum += completeData.size();
-#ifdef WRITE_IMG
-
-            // 创建 QFile 对象
-            QFile file("JPEG_DATA_" + currentDateTime.toString("MM_dd_hh_mm_ss") + ".jpg");
-
-            // 打开文件，准备写入
-            if (file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
-                // 写入 QByteArray 数据
-                QDateTime currentDateTime = QDateTime::currentDateTime();
-                qDebug() << "Current Date and Time: " << currentDateTime.toString();
-                file.write(data);
-                file.close();
-                qDebug() << "Data written to file successfully.";
-            }
-
-#endif
-            xm_image->update(QImage::fromData(completeData));
-            // m_image.mirror(true, true);
-
-            ui->lcdBytes->display(QString::number(completeData.size()));
-        } else {
-
-            statusBar()->showMessage("completeData.size() < 500");
+    for (const QByteArray& completeData : frames) {
+        // 只显示足够大的帧，太小大概率是残帧
+        if (completeData.size() <= 1000) {
+            statusBar()->showMessage("completeData.size() < 1000");
+            continue;
         }
 
-        // 清理缓存，丢弃已经处理过的数据
-        jpegDataBuffer.clear();
-        // 丢弃结束标志后的数据
-        data.remove(0, endPos + 2);
-    } else if (jpegDataBuffer.size() > 1024 * 1024)
-        jpegDataBuffer.clear();
+        jpegFrameTime.start();
+        bytesSum += completeData.size();
+#ifdef WRITE_IMG
+        QFile file("JPEG_DATA_" + currentDateTime.toString("MM_dd_hh_mm_ss") + ".jpg");
+        if (file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+            qDebug() << "Current Date and Time: " << currentDateTime.toString();
+            file.write(completeData);
+            file.close();
+            qDebug() << "Data written to file successfully.";
+        }
+#endif
+        xm_image->update(QImage::fromData(completeData));
+        ui->lcdBytes->display(QString::number(completeData.size()));
+    }
 }
 
-void USB_Receiver::onError(QSerialPort::SerialPortError error)
+void MainWindow::onError(QSerialPort::SerialPortError error)
 {
     qDebug() << error;
     if (error == (QSerialPort::DeviceNotFoundError | QSerialPort::ResourceError | QSerialPort::TimeoutError)) {
@@ -567,13 +468,13 @@ void USB_Receiver::onError(QSerialPort::SerialPortError error)
     }
 }
 
-void USB_Receiver::on_pushClear_clicked()
+void MainWindow::on_pushClear_clicked()
 {
 }
 // 每tickTimeout毫秒统计一次
 // 在这段时间接收了bytesSum字节
 // 取最大15次内的平均
-void USB_Receiver::on_tickTimeout()
+void MainWindow::on_tickTimeout()
 {
 
     bytesList.push_back(bytesSum);
@@ -593,7 +494,7 @@ void USB_Receiver::on_tickTimeout()
     //
 }
 
-void USB_Receiver::on_uvcTimeout()
+void MainWindow::on_uvcTimeout()
 {
 
     cv::Mat frame;
@@ -605,7 +506,7 @@ void USB_Receiver::on_uvcTimeout()
 
     processes(frame);
 }
-void USB_Receiver::on_switchInputButton_clicked()
+void MainWindow::on_switchInputButton_clicked()
 {
     int widgetNumb = ui->stackedWidget->count();
     int currentNumb = ui->stackedWidget->currentIndex();
@@ -615,7 +516,7 @@ void USB_Receiver::on_switchInputButton_clicked()
     ui->stackedWidget->setCurrentIndex(currentNumb);
 }
 
-void USB_Receiver::on_uvcButton_clicked()
+void MainWindow::on_uvcButton_clicked()
 {
     if (ui->uvcButton->isChecked()) {
         // 关闭usbd的连接
@@ -633,14 +534,14 @@ void USB_Receiver::on_uvcButton_clicked()
         }
         statusBar()->showMessage("已连接到uvc");
 
-        connect(uvcTimer, &QTimer::timeout, this, &USB_Receiver::on_uvcTimeout);
+        connect(uvcTimer, &QTimer::timeout, this, &MainWindow::on_uvcTimeout);
     } else {
         uvcCap.release();
         statusBar()->showMessage("断开连接");
-        disconnect(uvcTimer, &QTimer::timeout, this, &USB_Receiver::on_uvcTimeout);
+        disconnect(uvcTimer, &QTimer::timeout, this, &MainWindow::on_uvcTimeout);
     }
 }
-void USB_Receiver::on_detectButton_clicked()
+void MainWindow::on_detectButton_clicked()
 {
 
     if (ui->detectButton->isChecked()) {
@@ -658,93 +559,93 @@ void USB_Receiver::on_detectButton_clicked()
     //
 }
 
-void USB_Receiver::on_blurButton_clicked()
+void MainWindow::on_blurButton_clicked()
 {
     processes();
 }
-void USB_Receiver::on_blurKernelBox_valueChanged(int arg1)
+void MainWindow::on_blurKernelBox_valueChanged(int arg1)
 {
     processes();
 }
-void USB_Receiver::on_gaussianButton_clicked()
+void MainWindow::on_gaussianButton_clicked()
 {
     processes();
 }
 
-void USB_Receiver::on_gaussianKernelSpinBox_valueChanged(int arg1)
+void MainWindow::on_gaussianKernelSpinBox_valueChanged(int arg1)
 {
     processes();
 }
-void USB_Receiver::on_gaussianScrollBar_valueChanged(int value)
+void MainWindow::on_gaussianScrollBar_valueChanged(int value)
 {
     ui->gaussianSigmaLabel->setText(QString("sg:") + QString::number(value / 10.0, 'f', 1));
     processes();
 }
 
-void USB_Receiver::on_bilateralButton_clicked()
+void MainWindow::on_bilateralButton_clicked()
 {
     processes();
 }
-void USB_Receiver::on_bilateralDScrollBar_valueChanged(int value)
+void MainWindow::on_bilateralDScrollBar_valueChanged(int value)
 {
 
     ui->bilateralDLabel->setText(QString("d:") + QString::number(value));
 }
-void USB_Receiver::on_bilateralDScrollBar_sliderReleased()
+void MainWindow::on_bilateralDScrollBar_sliderReleased()
 {
     processes();
 }
 
-void USB_Receiver::on_bilateralSCScrollBar_valueChanged(int value)
+void MainWindow::on_bilateralSCScrollBar_valueChanged(int value)
 {
     ui->bilateralSCLabel->setText(QString("SC:") + QString::number(value));
 }
-void USB_Receiver::on_bilateralSCScrollBar_sliderReleased()
+void MainWindow::on_bilateralSCScrollBar_sliderReleased()
 {
     processes();
 }
 
-void USB_Receiver::on_bilateralSSScrollBar_valueChanged(int value)
+void MainWindow::on_bilateralSSScrollBar_valueChanged(int value)
 {
     ui->bilateralSSLabel->setText(QString("SS:") + QString::number(value));
 }
 
-void USB_Receiver::on_bilateralSSScrollBar_sliderReleased()
+void MainWindow::on_bilateralSSScrollBar_sliderReleased()
 {
     processes();
 }
 
-void USB_Receiver::on_sobelButton_clicked()
+void MainWindow::on_sobelButton_clicked()
 {
     processes();
 }
 
-void USB_Receiver::on_LaplacianButton_clicked()
+void MainWindow::on_LaplacianButton_clicked()
 {
     processes();
 }
 
 
-void USB_Receiver::on_cannyButton_clicked()
+void MainWindow::on_cannyButton_clicked()
 {
     processes();
 }
 
-void USB_Receiver::on_cannyThreshold1ScrollBar_valueChanged(int value)
+void MainWindow::on_cannyThreshold1ScrollBar_valueChanged(int value)
 {
     ui->cannyThreshold1Label->setText(QString("th1:") + QString::number(value));
     if (ui->cannyButton->isChecked())
         processes();
 }
 
-void USB_Receiver::on_cannyThreshold2ScrollBar_valueChanged(int value)
+void MainWindow::on_cannyThreshold2ScrollBar_valueChanged(int value)
 {
     ui->cannyThreshold2Label->setText(QString("th2:") + QString::number(value));
     if (ui->cannyButton->isChecked())
         processes();
 }
 
-void USB_Receiver::on_actionsave_triggered()
+void MainWindow::on_actionsave_triggered()
 {
     currentDateTime = QDateTime::currentDateTime();
 
@@ -762,31 +663,31 @@ void USB_Receiver::on_actionsave_triggered()
     }
 }
 
-void USB_Receiver::on_grayButton_clicked()
+void MainWindow::on_grayButton_clicked()
 {
     processes();
 }
 
-void USB_Receiver::on_histButton_clicked()
+void MainWindow::on_histButton_clicked()
 {
 }
 
-void USB_Receiver::on_thresholdScrollBar_sliderReleased()
-{
-    processes();
-}
-
-void USB_Receiver::on_thresholdScrollBar_2_sliderReleased()
+void MainWindow::on_thresholdScrollBar_sliderReleased()
 {
     processes();
 }
 
-void USB_Receiver::on_thresholdButton_clicked()
+void MainWindow::on_thresholdScrollBar_2_sliderReleased()
 {
     processes();
 }
 
-void USB_Receiver::on_asciiArtButton_clicked()
+void MainWindow::on_thresholdButton_clicked()
+{
+    processes();
+}
+
+void MainWindow::on_asciiArtButton_clicked()
 {
 
     if (ui->asciiArtButton->isChecked()) {
@@ -800,14 +701,14 @@ void USB_Receiver::on_asciiArtButton_clicked()
     processes();
 }
 
-void USB_Receiver::on_fontComboBox_currentFontChanged(const QFont& f)
+void MainWindow::on_fontComboBox_currentFontChanged(const QFont& f)
 {
 
     // ui->asciiTextBrowser->setPlainText(ui->asciiTextBrowser->toPlainText()); // 清除 HTML 格式
     ui->asciiTextBrowser->setFont(f);
 }
 
-void USB_Receiver::on_fontSizeSpinBox_valueChanged(int arg1)
+void MainWindow::on_fontSizeSpinBox_valueChanged(int arg1)
 {
     auto currentFont = ui->asciiTextBrowser->font();
     currentFont.setPixelSize(arg1);
@@ -815,17 +716,17 @@ void USB_Receiver::on_fontSizeSpinBox_valueChanged(int arg1)
     ui->asciiTextBrowser->setFont(currentFont);
 }
 
-void USB_Receiver::on_font_w_valueChanged(int arg1)
+void MainWindow::on_font_w_valueChanged(int arg1)
 {
     processes();
 }
 
-void USB_Receiver::on_font_h_valueChanged(int arg1)
+void MainWindow::on_font_h_valueChanged(int arg1)
 {
     processes();
 }
 
-void USB_Receiver::on_pushButton_clicked()
+void MainWindow::on_pushButton_clicked()
 {
     static int displayStackedMaxIndex = ui->displayStacked->count();
 
@@ -834,7 +735,7 @@ void USB_Receiver::on_pushButton_clicked()
     ui->displayStacked->setCurrentIndex((++i) % displayStackedMaxIndex);
 }
 
-void USB_Receiver::on_pushButton_4_clicked()
+void MainWindow::on_pushButton_4_clicked()
 {
     ui->stackedWidget->setCurrentIndex(2);
     QString result;
@@ -872,7 +773,7 @@ void USB_Receiver::on_pushButton_4_clicked()
     ui->asciiTextBrowser->setPlainText(result);
 }
 
-void USB_Receiver::on_openImageButton_clicked()
+void MainWindow::on_openImageButton_clicked()
 {
 
     QFileDialog tempDialog;
@@ -888,7 +789,7 @@ void USB_Receiver::on_openImageButton_clicked()
     updateImage(img);
 }
 
-void USB_Receiver::on_openVideoButton_clicked()
+void MainWindow::on_openVideoButton_clicked()
 {
     QFileDialog tempDialog;
     QString videoPath = tempDialog.getOpenFileName(NULL, "选择视频",
@@ -901,28 +802,28 @@ void USB_Receiver::on_openVideoButton_clicked()
     m_player.initialization(videoPath);
 }
 
-void USB_Receiver::on_playButton_clicked()
+void MainWindow::on_playButton_clicked()
 {
     m_player.play();
 }
 
-void USB_Receiver::on_pauseButton_clicked()
+void MainWindow::on_pauseButton_clicked()
 {
     m_player.pause();
 }
 
-void USB_Receiver::on_packageDetect_clicked()
+void MainWindow::on_packageDetect_clicked()
 {
     processes();
 }
 
-void USB_Receiver::on_SIFT_BUTTON_clicked()
+void MainWindow::on_SIFT_BUTTON_clicked()
 {
 
     m_cv.f_sift(m_templ);
 }
 
-void USB_Receiver::on_sudokuButton_clicked()
+void MainWindow::on_sudokuButton_clicked()
 {
     // 如果sudokuWidget存在，则更新图像
     if (m_sudokuWidget != nullptr) {
@@ -940,7 +841,7 @@ void USB_Receiver::on_sudokuButton_clicked()
     }
 }
 
-void USB_Receiver::on_pushButton_5_clicked()
+void MainWindow::on_pushButton_5_clicked()
 {
     // 创建 VideoCapture 对象并打开视频文件
     cv::VideoCapture cap("G:\\[BV1TT4y1A7ZG].mp4");

@@ -7,6 +7,7 @@ greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
 win32-msvc* {
     QMAKE_CXXFLAGS += /wd4100
+    QMAKE_CXXFLAGS += /utf-8
     QMAKE_PROJECT_DEPTH = 0
 } else {
     QMAKE_CXXFLAGS += -Wno-unused-parameter
@@ -81,24 +82,28 @@ msvc {
 SOURCES += \
     detectprocess.cpp \
     glwidget.cpp \
+    imageprocessor.cpp \
     imagewidget_2.cpp \
     main.cpp \
+    mainwindow.cpp \
     mcv.cpp \
     player/avpacketqueue.cpp \
     player/decodethread.cpp \
     player/demuxthread.cpp \
     player/player.cpp \
     player/qaudioplayer.cpp \
+    serialframeparser.cpp \
     sudokuwidget.cpp \
-    usb_receiver.cpp \
     xe_qtcvutils.cpp \
     xeimage.cpp
 
 HEADERS += \
     detectprocess.h \
     glwidget.h \
+    imageprocessor.h \
     imagewidget.h \
     imagewidget_2.h \
+    mainwindow.h \
     mcv.h \
     player/avpacketqueue.h \
     player/decodethread.h \
@@ -107,16 +112,16 @@ HEADERS += \
     player/qaudioplayer.h \
     player/queue.h \
     player/thread.h \
+    serialframeparser.h \
     sudokuwidget.h \
-    usb_receiver.h \
     xe_qtcvutils.h \
     xeimage.h
 
 FORMS += \
     imagewidget.ui \
     imagewidget_2.ui \
-    sudokuwidget.ui \
-    usb_receiver.ui
+    mainwindow.ui \
+    sudokuwidget.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
