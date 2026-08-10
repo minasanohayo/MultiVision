@@ -19,9 +19,6 @@
 #include <opencv_modules.hpp>
 
 using namespace cv;
-QSettings settings("sssetting.ini", QSettings::IniFormat);
-cv::Mat templ;
-cv::Mat templ_gray;
 USB_Receiver::USB_Receiver(QWidget* parent)
     : QMainWindow(parent)
     , ui(new Ui::USB_Receiver)
@@ -83,16 +80,16 @@ USB_Receiver::USB_Receiver(QWidget* parent)
 
     cv::setUseOptimized(false); // OPENCV禁用优化,否则 BGR->YUV转不了，不知道为什么
 
-    ui->thresholdScrollBar->setValue(settings.value("thresholdScrollBar").toInt());
-    ui->thresholdScrollBar_2->setValue(settings.value("thresholdScrollBar_2").toInt());
+    ui->thresholdScrollBar->setValue(m_settings.value("thresholdScrollBar").toInt());
+    ui->thresholdScrollBar_2->setValue(m_settings.value("thresholdScrollBar_2").toInt());
 
-    ui->cannyThreshold1ScrollBar->setValue(settings.value("cannyThreshold1ScrollBar").toInt());
-    ui->cannyThreshold2ScrollBar->setValue(settings.value("cannyThreshold2ScrollBar").toInt());
+    ui->cannyThreshold1ScrollBar->setValue(m_settings.value("cannyThreshold1ScrollBar").toInt());
+    ui->cannyThreshold2ScrollBar->setValue(m_settings.value("cannyThreshold2ScrollBar").toInt());
 
     auto img = "C:\\Users\\xecommander\\Desktop\\QQ20260320-022100.png";
-    templ = cv::imread( img , cv::IMREAD_COLOR);
-    templ_gray = cv::imread( img , cv::IMREAD_GRAYSCALE);
-    m_cv.template_sift_init(templ);
+    m_templ = cv::imread( img , cv::IMREAD_COLOR);
+    m_templ_gray = cv::imread( img , cv::IMREAD_GRAYSCALE);
+    m_cv.template_sift_init(m_templ);
 
 
 
@@ -156,11 +153,11 @@ USB_Receiver::USB_Receiver(QWidget* parent)
 USB_Receiver::~USB_Receiver()
 {
 
-    settings.setValue("thresholdScrollBar", ui->thresholdScrollBar->value());
-    settings.setValue("thresholdScrollBar_2", ui->thresholdScrollBar->value());
+    m_settings.setValue("thresholdScrollBar", ui->thresholdScrollBar->value());
+    m_settings.setValue("thresholdScrollBar_2", ui->thresholdScrollBar_2->value());
     qDebug() << "thresholdScrollBar";
-    settings.setValue("cannyThreshold1ScrollBar", ui->cannyThreshold1ScrollBar->value());
-    settings.setValue("cannyThreshold2ScrollBar", ui->cannyThreshold2ScrollBar->value());
+    m_settings.setValue("cannyThreshold1ScrollBar", ui->cannyThreshold1ScrollBar->value());
+    m_settings.setValue("cannyThreshold2ScrollBar", ui->cannyThreshold2ScrollBar->value());
     qDebug() << "cannyThreshold2ScrollBar";
     delete ui;
 }
@@ -922,7 +919,7 @@ void USB_Receiver::on_packageDetect_clicked()
 void USB_Receiver::on_SIFT_BUTTON_clicked()
 {
 
-    m_cv.f_sift(templ);
+    m_cv.f_sift(m_templ);
 }
 
 void USB_Receiver::on_sudokuButton_clicked()
@@ -937,7 +934,8 @@ void USB_Receiver::on_sudokuButton_clicked()
     else if (m_sudokuWidget == nullptr) {
         qDebug() << "sudoku Widget";
         m_sudokuWidget = new SudokuWidget(mat_processBegin);
-        m_sudokuWidget->setAttribute(Qt::WA_DeleteOnClose); // 关闭时自动释放内存
+        m_sudokuWidget->setAttribute(Qt::WA_DeleteOnClose);
+        connect(m_sudokuWidget, &QObject::destroyed, this, [this] { m_sudokuWidget = nullptr; });
         m_sudokuWidget->show();
     }
 }

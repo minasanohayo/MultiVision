@@ -84,6 +84,7 @@ endif()
 set(SOURCES
     detectprocess.cpp
     glwidget.cpp
+    imagewidget.cpp
     imagewidget_2.cpp
     main.cpp
     mcv.cpp

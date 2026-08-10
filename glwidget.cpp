@@ -277,6 +277,7 @@ void GLWidget::paintFrame(std::shared_ptr<AVFrame> frame)
         {
             for (int i = 0; i < height; i++) // Y
                 memcpy(datas[0] + width * i, frame->data[0] + frame->linesize[0] * i, width);
+            // YUV422P: U/V平面高度=height，每行宽度=width/2
             for (int i = 0; i < height; i++) // U
                 memcpy(datas[1] + (width / 2) * i, frame->data[1] + frame->linesize[1] * i, width / 2);
             for (int i = 0; i < height; i++) // V

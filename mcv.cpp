@@ -94,7 +94,7 @@ void mCv::packageDetect(const cv::Mat& src, cv::Mat& dst, double threshold1, dou
             }
         }
     }
-    dst = std::move(src);
+    dst = src.clone();
 }
 
 cv::Mat mCv::getWarp(const cv::Mat& img, std::vector<cv::Point> points, float w, float h)

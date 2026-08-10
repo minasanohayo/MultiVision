@@ -155,6 +155,10 @@ private:
     mCv m_cv;
     SudokuWidget* m_sudokuWidget = nullptr;
 
+    QSettings m_settings{"sssetting.ini", QSettings::IniFormat};
+    cv::Mat m_templ;
+    cv::Mat m_templ_gray;
+
     cv::Mat mat_processBegin;
     cv::Mat mat_processEnd;
 
