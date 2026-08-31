@@ -1,6 +1,7 @@
 #ifndef USB_RECEIVER_H
 #define USB_RECEIVER_H
 #include "detectprocess.h"
+#include "frameprocessorworker.h"
 #include "imageprocessor.h"
 #include "mcv.h"
 #include "player/player.h"
@@ -16,6 +17,7 @@
 #include <QSerialPort>
 #include <QSerialPortInfo>
 #include <QSettings>
+#include <QThread>
 #include <QTimer>
 #include <list>
 
@@ -36,7 +38,15 @@ public:
 public slots:
     void processes(); // with m_image
 
+signals:
+    void frameReady(cv::Mat frame);
+    void workerParamsChanged(const FrameProcessParams& params);
+
 private slots:
+    void onFrameProcessed(QImage display, cv::Mat result);
+    void onAsciiTextReady(const QString& text);
+    void onPackageDetectReady(QImage display);
+
     void on_refreshPortsButton_clicked();
 
     void on_connectButton_clicked();
@@ -150,18 +160,20 @@ private:
     // Xe_QtCVUtils QtCVUtils;
     // QImage m_image;
     XeImage* xm_image;
-    QString onnx = "D:/openCV/onnx_model/face_detection_yunet_2023mar.onnx";
-    DetectProcess m_detect;
     Player m_player;
     cv::VideoCapture uvcCap; // uvc class
     mCv m_cv;
     SudokuWidget* m_sudokuWidget = nullptr;
 
-    QSettings m_settings{"sssetting.ini", QSettings::IniFormat};
+    QThread m_workerThread;              // 帧处理工作线程
+    FrameProcessorWorker m_worker;
+    void updateWorkerParams();           // 读 UI 控件状态 -> 发给 worker
+
+    QSettings m_settings{"ssetting.ini", QSettings::IniFormat};
+
     cv::Mat m_templ;
     cv::Mat m_templ_gray;
 
-    ImageProcessor m_processor;
     cv::Mat mat_processBegin;
     cv::Mat mat_processEnd;
 

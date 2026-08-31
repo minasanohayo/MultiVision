@@ -79,3 +79,4 @@ CMakeLists.txt.user*
 Desktop*/
 .vscode/
 
+opencode.json

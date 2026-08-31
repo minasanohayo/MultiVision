@@ -66,7 +66,8 @@ UtilsStatus matToQImg(cv::Mat& input, QByteArray& output, QImage::Format)
 UtilsStatus matToQImg(cv::Mat& input, QImage& output, QImage::Format format)
 {
     if (input.type() == CV_8UC1)
-        output = QImage(input.data, input.cols, input.rows, input.step, QImage::Format_Grayscale8);
+        // copy(): QImage 不能包装 Mat 的内存(Mat 销毁后会悬空), 必须数据自持
+        output = QImage(input.data, input.cols, input.rows, input.step, QImage::Format_Grayscale8).copy();
     else if (input.type() == CV_8UC3)
         output = QImage(input.data, input.cols, input.rows, input.step, QImage::Format_RGB888);
     else if (input.type() == CV_8UC4)
@@ -76,7 +77,7 @@ UtilsStatus matToQImg(cv::Mat& input, QImage& output, QImage::Format format)
         std::cerr << "MatToQImg fails" << std::endl;
 
     if (input.type() == CV_8UC3 || input.type() == CV_8UC4)
-        output = output.rgbSwapped(); // 将 BGR 转为 RGB
+        output = output.rgbSwapped(); // 将 BGR 转为 RGB, rgbSwapped 生成独立数据
 
     return Xe_QtCVUtils::Success;
 }

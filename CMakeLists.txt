@@ -84,6 +84,7 @@ endif()
 # ============================================================
 set(SOURCES
     detectprocess.cpp
+    frameprocessorworker.cpp
     glwidget.cpp
     imageprocessor.cpp
     imagewidget.cpp
@@ -107,6 +108,7 @@ set(SOURCES
 
 set(HEADERS
     detectprocess.h
+    frameprocessorworker.h
     glwidget.h
     imageprocessor.h
     imagewidget.h

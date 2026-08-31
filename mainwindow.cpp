@@ -67,6 +67,22 @@ MainWindow::MainWindow(QWidget* parent)
 
     });
 
+    // 帧处理工作线程：主线程投递帧/参数，worker 处理完把 QImage 发回主线程显示
+
+    connect(this, &MainWindow::workerParamsChanged,
+        &m_worker, &FrameProcessorWorker::onParamsChanged, Qt::QueuedConnection);
+    connect(this, &MainWindow::frameReady,
+            &m_worker, &FrameProcessorWorker::onFrameReady, Qt::QueuedConnection);
+
+    connect(&m_worker, &FrameProcessorWorker::frameProcessed,
+        this, &MainWindow::onFrameProcessed, Qt::QueuedConnection);
+    connect(&m_worker, &FrameProcessorWorker::asciiTextReady,
+        this, &MainWindow::onAsciiTextReady, Qt::QueuedConnection);
+    connect(&m_worker, &FrameProcessorWorker::packageDetectReady,
+        this, &MainWindow::onPackageDetectReady, Qt::QueuedConnection);
+    m_worker.moveToThread(&m_workerThread);
+    m_workerThread.start();
+
     tickTimeout = 500;
     tickTimer->start(tickTimeout);
     uvcTimeout = 30;
@@ -152,6 +168,8 @@ MainWindow::MainWindow(QWidget* parent)
 }
 MainWindow::~MainWindow()
 {
+    m_workerThread.quit();
+    m_workerThread.wait(); // 等 worker 线程退出后再销毁成员
 
     m_settings.setValue("thresholdScrollBar", ui->thresholdScrollBar->value());
     m_settings.setValue("thresholdScrollBar_2", ui->thresholdScrollBar_2->value());
@@ -273,80 +291,51 @@ void MainWindow::processes(cv::Mat& mat)
 {
     mat_processBegin = mat.clone();
 
-    // 打包检测：终端处理，输出直接显示后返回
-    if (ui->packageDetect->isChecked()) {
-        cv::Mat _dst;
-        m_cv.packageDetect(mat, _dst,
-            ui->cannyThreshold1ScrollBar->value(),
-            ui->cannyThreshold2ScrollBar->value(),
-            3);
+    // 读 UI 状态 -> 参数结构体，发给 worker 线程
+    updateWorkerParams();
+    emit frameReady(mat);
+}
 
-        QImage _disp;
-        Xe_QtCVUtils::matToQImg(_dst, _disp); // Mat ..->..QImage
+// 汇总所有 UI 控件状态 -> FrameProcessParams，通过队列连接投递给 worker
+void MainWindow::updateWorkerParams()
+{
+    FrameProcessParams p;
 
-        ui->imageWidget->updatePix(_disp);
-        return;
-    }
+    p.chain.blurEnabled = ui->blurButton->isChecked();
+    p.chain.blurKernel = ui->blurKernelBox->value();
+    p.chain.gaussianEnabled = ui->gaussianButton->isChecked();
+    p.chain.gaussianKernel = ui->gaussianKernelSpinBox->value();
+    p.chain.gaussianSigma = ui->gaussianScrollBar->value() / 10; // 保持原有 int 除法语义
+    p.chain.bilateralEnabled = ui->bilateralButton->isChecked();
+    p.chain.bilateralD = ui->bilateralDScrollBar->value();
+    p.chain.bilateralSigmaColor = ui->bilateralSCScrollBar->value();
+    p.chain.bilateralSigmaSpace = ui->bilateralSSScrollBar->value();
+    p.chain.sobelEnabled = ui->sobelButton->isChecked();
+    p.chain.laplacianEnabled = ui->LaplacianButton->isChecked();
+    p.chain.grayEnabled = ui->grayButton->isChecked();
+    p.chain.histEnabled = ui->histButton->isChecked();
+    p.chain.thresholdLow = ui->thresholdScrollBar->value();
+    p.chain.thresholdHigh = ui->thresholdScrollBar_2->value();
+    p.chain.thresholdStretchEnabled = ui->thresholdButton->isChecked();
+    p.chain.cannyEnabled = ui->cannyButton->isChecked();
+    p.chain.cannyThreshold1 = ui->cannyThreshold1ScrollBar->value();
+    p.chain.cannyThreshold2 = ui->cannyThreshold2ScrollBar->value();
+    p.chain.invertEnabled = ui->radioButton->isChecked();
 
-    ImageProcessParams p;
-    p.blurEnabled = ui->blurButton->isChecked();
-    p.blurKernel = ui->blurKernelBox->value();
-    p.gaussianEnabled = ui->gaussianButton->isChecked();
-    p.gaussianKernel = ui->gaussianKernelSpinBox->value();
-    p.gaussianSigma = ui->gaussianScrollBar->value() / 10; // 保持原有 int 除法语义
-    p.bilateralEnabled = ui->bilateralButton->isChecked();
-    p.bilateralD = ui->bilateralDScrollBar->value();
-    p.bilateralSigmaColor = ui->bilateralSCScrollBar->value();
-    p.bilateralSigmaSpace = ui->bilateralSSScrollBar->value();
-    p.sobelEnabled = ui->sobelButton->isChecked();
-    p.laplacianEnabled = ui->LaplacianButton->isChecked();
-    p.grayEnabled = ui->grayButton->isChecked();
-    p.histEnabled = ui->histButton->isChecked();
-    p.thresholdLow = ui->thresholdScrollBar->value();
-    p.thresholdHigh = ui->thresholdScrollBar_2->value();
-    p.thresholdStretchEnabled = ui->thresholdButton->isChecked();
-    p.cannyEnabled = ui->cannyButton->isChecked();
-    p.cannyThreshold1 = ui->cannyThreshold1ScrollBar->value();
-    p.cannyThreshold2 = ui->cannyThreshold2ScrollBar->value();
-    p.invertEnabled = ui->radioButton->isChecked();
+    p.asciiEnabled = ui->asciiArtButton->isChecked();
+    p.asciiFontW = ui->font_w->value();
+    p.asciiFontH = ui->font_h->value();
+    p.faceDetectEnabled = ui->detectButton->isChecked();
+    p.siftEnabled = ui->SIFT_BUTTON->isChecked();
+    p.packageDetectEnabled = ui->packageDetect->isChecked();
 
-    mat = m_processor.process(mat, p);
+    emit workerParamsChanged(p);
+}
 
-    //  字符画
-    QElapsedTimer _ascii_start;
-
-    if (ui->asciiArtButton->isChecked()) {
-        static QString asciiQString;
-        asciiQString.clear();
-        asciiQString = Xe_QtCVUtils::generateAsciiQString(mat, ui->font_w->value(), ui->font_h->value());
-        _ascii_start.start();
-
-        // 如果用QTextBrowser，需要消耗几十毫秒；用QPlainTextEdit更快，<1毫秒，因为不需要HTML富文本
-        ui->asciiTextBrowser->setPlainText(asciiQString);
-        //  Xe_QtCVUtils::asciiMat(mat, mat);
-        //  qDebug() << "asciiMat done";
-        return;
-    }
-    // qDebug() << "asciiArt 花费时间" << _ascii_start.elapsed();
-
-    if (m_detect.enable) {
-        // 判断模型的尺寸与输入图像的图像是否一致
-        if (m_detect.getInputSize().width() != mat.size().width || m_detect.getInputSize().height() != mat.size().height) {
-            QSize detectSize(mat.size().width, mat.size().height);
-            m_detect.initialization(onnx, detectSize, 0.8);
-        }
-
-        cv::Mat face;
-        m_detect.faceDetect(mat, face);
-        m_detect.visualize(mat, face, 2);
-    }
-
-    //********** sift匹配********************
-    if (ui->SIFT_BUTTON->isChecked()) {
-
-        m_cv.sift_detect(mat, mat);
-    }
-    //  ----end with mat----
+// worker 处理完成：显示图像 + 更新 OpenGL 纹理（本函数始终在主线程执行）
+void MainWindow::onFrameProcessed(QImage display, cv::Mat result)
+{
+    mat_processEnd = result;
 
     // **************OPENGL START*************************************
     static int gl_width;
@@ -354,23 +343,29 @@ void MainWindow::processes(cv::Mat& mat)
 
     if (ui->openGLWidget->checkInitState() != 1) {
         // 如果材质未初始化/长宽与材质长宽不一样 ， 则重新建立材质
-        if (ui->openGLWidget->checkInitState() == 2 || mat.size().width != gl_width || gl_height != mat.size().height) {
-            ui->openGLWidget->init_texture(mat.size().width, mat.size().height);
+        if (ui->openGLWidget->checkInitState() == 2 || result.size().width != gl_width || gl_height != result.size().height) {
+            ui->openGLWidget->init_texture(result.size().width, result.size().height);
             qDebug() << "init_texture finished ~";
         }
-        gl_width = mat.size().width;
-        gl_height = mat.size().height;
+        gl_width = result.size().width;
+        gl_height = result.size().height;
 
-        ui->openGLWidget->paintMat(&mat);
+        ui->openGLWidget->paintMat(&result);
     } else {
         // qDebug() << "ui->openGLWidget->isInit NO!";
     }
     // ***************IMAGEWIDGET START**************************************
-    mat_processEnd = mat.clone();
-    QImage disp;
-    int ret = Xe_QtCVUtils::matToQImg(mat, disp); // Mat ..->..QImage
+    ui->imageWidget->updatePix(display);
+}
 
-    ui->imageWidget->updatePix(disp);
+void MainWindow::onAsciiTextReady(const QString& text)
+{
+    ui->asciiTextBrowser->setPlainText(text);
+}
+
+void MainWindow::onPackageDetectReady(QImage display)
+{
+    ui->imageWidget->updatePix(display);
 }
 
 void MainWindow::updateImage(QImage& img)
@@ -405,8 +400,6 @@ void MainWindow::dropEvent(QDropEvent* event)
 
         qDebug() << "Drop Image Suscess";
 
-        if (m_detect.enable == true)
-            m_detect.initialization(onnx, xm_image->size(), 0.8);
         processes();
 
     } else
@@ -543,20 +536,8 @@ void MainWindow::on_uvcButton_clicked()
 }
 void MainWindow::on_detectButton_clicked()
 {
-
-    if (ui->detectButton->isChecked()) {
-        m_detect.enable = true;
-        if (!xm_image->isNull()) {
-            m_detect.initialization(onnx, xm_image->size(), 0.8);
-            processes();
-        }
-
-    } else {
-
-        m_detect.enable = false;
-    }
-
-    //
+    // 检测开关已进入 worker 参数；重新处理最新帧即可
+    processes();
 }
 
 void MainWindow::on_blurButton_clicked()

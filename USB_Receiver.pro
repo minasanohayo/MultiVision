@@ -81,6 +81,7 @@ msvc {
 
 SOURCES += \
     detectprocess.cpp \
+    frameprocessorworker.cpp \
     glwidget.cpp \
     imageprocessor.cpp \
     imagewidget_2.cpp \
@@ -99,6 +100,7 @@ SOURCES += \
 
 HEADERS += \
     detectprocess.h \
+    frameprocessorworker.h \
     glwidget.h \
     imageprocessor.h \
     imagewidget.h \
