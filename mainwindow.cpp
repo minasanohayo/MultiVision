@@ -389,6 +389,8 @@ void MainWindow::dropEvent(QDropEvent* event)
         QFileInfo imgPathInfo;
         QMimeDatabase db;
 
+        ui->imageWidget->setSourcePath(imgPath);
+
         QMimeType mime = db.mimeTypeForFile(imgPath, QMimeDatabase::MatchContent);
         QByteArray format = mime.preferredSuffix().toLatin1();
 
@@ -764,6 +766,8 @@ void MainWindow::on_openImageButton_clicked()
 
     if (imgPath.isEmpty())
         return;
+
+    ui->imageWidget->setSourcePath(imgPath);
 
     QImage&& img = QImage(imgPath);
 

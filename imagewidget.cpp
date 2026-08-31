@@ -39,6 +39,9 @@ void ImageWidget::mousePressEvent(QMouseEvent* event)
 {
     if (m_pixmap.isNull()) return;
 
+    // 卡尺交互只由鼠标左键触发;右键交给 contextMenuEvent
+    if (event->button() != Qt::LeftButton) return;
+
     const QSize targetSize = m_pixmap.size().scaled(size(), Qt::KeepAspectRatio);
     const int offsetX = (width() - targetSize.width()) / 2;
     const int offsetY = (height() - targetSize.height()) / 2;
@@ -82,6 +85,53 @@ void ImageWidget::mousePressEvent(QMouseEvent* event)
 
     emit updatePoint(firstPoint, secPoint);
     update();
+}
+
+void ImageWidget::contextMenuEvent(QContextMenuEvent* event)
+{
+    if (m_pixmap.isNull()) return;
+    showContextMenu(event->pos());
+}
+
+void ImageWidget::showContextMenu(const QPoint& pos)
+{
+    QMenu menu(this);
+    QAction* saveAction = menu.addAction(tr("另存为"));
+    if (menu.exec(mapToGlobal(pos)) == saveAction)
+        saveImageAs();
+}
+
+void ImageWidget::saveImageAs()
+{
+    if (m_pixmap.isNull()) return;
+
+    // 默认文件名:来源文件名 + "_xe",默认目录为来源目录;没有来源则用时间戳
+    QString baseName = QDateTime::currentDateTime().toString("yyyyMMdd_hhmmss") + "_xe";
+    QString defaultPath = baseName;
+    QString defaultFilter = tr("PNG 图像 (*.png)");
+    if (!m_sourcePath.isEmpty()) {
+        QFileInfo info(m_sourcePath);
+        baseName = info.completeBaseName() + "_xe";
+        defaultPath = info.absolutePath() + "/" + baseName;
+        if (info.suffix().compare("jpg", Qt::CaseInsensitive) == 0 ||
+            info.suffix().compare("jpeg", Qt::CaseInsensitive) == 0)
+            defaultFilter = tr("JPEG 图像 (*.jpg)");
+    }
+
+    // 保存类型可选 PNG 或 JPG
+    QString selectedFilter = defaultFilter;
+    QString filePath = QFileDialog::getSaveFileName(
+        this, tr("另存为"), defaultPath,
+        tr("PNG 图像 (*.png);;JPEG 图像 (*.jpg)"), &selectedFilter);
+
+    if (filePath.isEmpty()) return;
+
+    // 文件名未带扩展名时,按所选类型补全
+    if (QFileInfo(filePath).suffix().isEmpty())
+        filePath += selectedFilter.contains("*.jpg") ? ".jpg" : ".png";
+
+    if (!m_pixmap.save(filePath))
+        QMessageBox::warning(this, tr("错误"), tr("保存图像失败"));
 }
 
 void ImageWidget::mouseMoveEvent(QMouseEvent* event)
